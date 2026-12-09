@@ -47,6 +47,16 @@ const envSchema = z.object({
   PAYSTACK_SECRET_KEY: z.string().optional(),
 
   PAYSTACK_BASE_URL: z.string().url().default('https://api.paystack.co'),
+
+  OUTBOX_ENCRYPTION_KEY: z
+    .string()
+    .regex(
+      /^[A-Za-z0-9+/]{43}=$/,
+      'OUTBOX_ENCRYPTION_KEY must be a valid base64-encoded 32-byte key.',
+    ),
+  CSRF_SECRET: z
+    .string()
+    .min(32, 'CSRF_SECRET must contain at least 32 characters.'),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

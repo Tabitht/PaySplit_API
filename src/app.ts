@@ -17,6 +17,10 @@ import { notFoundHandler } from './middleware/notFound.middleware.js';
 
 import { errorHandler } from './middleware/errorHandler.middleware.js';
 
+import authRoutes from './routes/auth.route.js';
+import kycRoutes from './routes/kyc.route.js';
+import userRoutes from './routes/user.route.js';
+
 const app: express.Application = express();
 
 // HTTP request logging
@@ -55,9 +59,10 @@ app.use('/health', healthRouter);
 // Global API rate limiting
 app.use(env.API_PREFIX, globalApiRateLimiter);
 
-// Future versioned feature routes will be mounted here.
-// app.use(`${env.API_PREFIX}/auth`, authRouter);
-// app.use(`${env.API_PREFIX}/kyc`, kycRouter);
+// Feature routes
+app.use(`${env.API_PREFIX}/auth`, authRoutes);
+app.use(`${env.API_PREFIX}/kyc`, kycRoutes);
+app.use(`${env.API_PREFIX}/profile`, userRoutes);
 
 // Handle unknown routes
 app.use(notFoundHandler);

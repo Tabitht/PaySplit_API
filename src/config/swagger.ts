@@ -25,7 +25,254 @@ const swaggerOptions: swaggerJsdoc.Options = {
         name: 'Health',
         description: 'Application health and availability checks',
       },
+      {
+        name: 'Authentication',
+        description:
+          'User registration, authentication, email verification and session management.',
+      },
     ],
+
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'Short-lived access token.',
+        },
+
+        refreshCookie: {
+          type: 'apiKey',
+          in: 'cookie',
+          name: 'paysplit_refresh',
+          description: 'HttpOnly refresh-token cookie.',
+        },
+
+        csrfCookie: {
+          type: 'apiKey',
+          in: 'cookie',
+          name: 'paysplit_csrf',
+          description: 'Signed CSRF token cookie.',
+        },
+
+        csrfHeader: {
+          type: 'apiKey',
+          in: 'header',
+          name: 'x-csrf-token',
+          description: 'CSRF token matching the CSRF cookie.',
+        },
+      },
+
+      schemas: {
+        RegisterRequest: {
+          type: 'object',
+          required: ['firstName', 'lastName', 'email', 'password'],
+          properties: {
+            firstName: {
+              type: 'string',
+              example: 'Tabitha',
+            },
+            lastName: {
+              type: 'string',
+              example: 'Imafidon',
+            },
+            email: {
+              type: 'string',
+              format: 'email',
+              example: 'user@example.com',
+            },
+            password: {
+              type: 'string',
+              format: 'password',
+              minLength: 12,
+              example: 'StrongPassword123!',
+            },
+            countryCode: {
+              type: 'string',
+              example: 'NG',
+            },
+            phoneNumber: {
+              type: 'string',
+              example: '+2348012345678',
+            },
+          },
+        },
+
+        LoginRequest: {
+          type: 'object',
+          required: ['email', 'password'],
+          properties: {
+            email: {
+              type: 'string',
+              format: 'email',
+              example: 'user@example.com',
+            },
+            password: {
+              type: 'string',
+              format: 'password',
+              example: 'StrongPassword123!',
+            },
+          },
+        },
+
+        EmailRequest: {
+          type: 'object',
+          required: ['email'],
+          properties: {
+            email: {
+              type: 'string',
+              format: 'email',
+              example: 'user@example.com',
+            },
+          },
+        },
+
+        TokenRequest: {
+          type: 'object',
+          required: ['token'],
+          properties: {
+            token: {
+              type: 'string',
+              example: 'verification-or-reset-token',
+            },
+          },
+        },
+
+        ResetPasswordRequest: {
+          type: 'object',
+          required: ['token', 'newPassword', 'confirmPassword'],
+          properties: {
+            token: {
+              type: 'string',
+            },
+            newPassword: {
+              type: 'string',
+              format: 'password',
+              minLength: 12,
+            },
+            confirmPassword: {
+              type: 'string',
+              format: 'password',
+            },
+          },
+        },
+
+        ChangePasswordRequest: {
+          type: 'object',
+          required: ['currentPassword', 'newPassword', 'confirmNewPassword'],
+          properties: {
+            currentPassword: {
+              type: 'string',
+              format: 'password',
+            },
+            newPassword: {
+              type: 'string',
+              format: 'password',
+              minLength: 12,
+            },
+            confirmNewPassword: {
+              type: 'string',
+              format: 'password',
+            },
+          },
+        },
+
+        AuthenticatedUser: {
+          type: 'object',
+          properties: {
+            id: {
+              type: 'string',
+            },
+            firstName: {
+              type: 'string',
+            },
+            lastName: {
+              type: 'string',
+            },
+            email: {
+              type: 'string',
+              format: 'email',
+            },
+            role: {
+              type: 'string',
+              enum: ['USER', 'ADMIN'],
+            },
+            status: {
+              type: 'string',
+              enum: ['ACTIVE', 'SUSPENDED'],
+            },
+            countryCode: {
+              type: 'string',
+              nullable: true,
+            },
+            phoneNumber: {
+              type: 'string',
+              nullable: true,
+            },
+            avatarUrl: {
+              type: 'string',
+              nullable: true,
+            },
+            emailVerifiedAt: {
+              type: 'string',
+              format: 'date-time',
+              nullable: true,
+            },
+          },
+        },
+
+        AuthSessionResponse: {
+          type: 'object',
+          properties: {
+            success: {
+              type: 'boolean',
+              example: true,
+            },
+            message: {
+              type: 'string',
+            },
+            data: {
+              type: 'object',
+              properties: {
+                user: {
+                  $ref: '#/components/schemas/AuthenticatedUser',
+                },
+                accessToken: {
+                  type: 'string',
+                  description: 'Short-lived JWT access token.',
+                },
+              },
+            },
+          },
+        },
+
+        MessageResponse: {
+          type: 'object',
+          properties: {
+            success: {
+              type: 'boolean',
+              example: true,
+            },
+            message: {
+              type: 'string',
+            },
+          },
+        },
+
+        ErrorResponse: {
+          type: 'object',
+          properties: {
+            success: {
+              type: 'boolean',
+              example: false,
+            },
+            message: {
+              type: 'string',
+            },
+          },
+        },
+      },
+    },
   },
 
   apis: ['./src/routes/**/*.ts', './dist/routes/**/*.js'],

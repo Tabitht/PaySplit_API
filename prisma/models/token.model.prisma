@@ -1,0 +1,53 @@
+model RefreshToken {
+  id            String   @id @default(cuid())
+  hashedToken   String   @unique
+
+  userId        String
+  tokenFamilyId String
+
+  issuedAt   DateTime @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  replacedBy String?
+
+  ip        String?
+  userAgent String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([tokenFamilyId, revokedAt])
+}
+
+
+model ResetToken {
+  id          String   @id @default(cuid())
+  hashedToken String   @unique
+
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+
+model VerificationToken {
+  id          String   @id @default(cuid())
+  hashedToken String   @unique
+
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}

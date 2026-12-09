@@ -1,0 +1,43 @@
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+model User {
+  id           String     @id @default(cuid())
+  firstName    String
+  lastName     String
+  email        String     @unique
+  passwordHash String
+
+  role   UserRole   @default(USER)
+  status UserStatus @default(ACTIVE)
+
+  countryCode String? // ISO 3166-1 alpha-2, e.g. NG
+  phoneNumber String? @unique // Store in E.164 format
+
+  avatarUrl      String?
+  emailVerifiedAt DateTime?
+
+  deletedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  //kyc relations
+  kycProfile KycProfile?
+
+  // Authentication relations
+  refreshTokens      RefreshToken[]
+  resetTokens        ResetToken[]
+  verificationTokens VerificationToken[]
+
+  @@index([status])
+  @@index([deletedAt])
+}

@@ -1,0 +1,40 @@
+import { prisma } from '../config/database.js';
+import { logger } from '../config/logger.js';
+
+import AuthRepository from '../repositories/auth.repository.js';
+import KycRepository from '../repositories/kyc.respository.js';
+
+import KycService from '../services/kyc.service.js';
+
+import DojahClient from '../integrations/dojah/dojah.client.js';
+
+import KycController from '../controllers/kyc.controller.js';
+
+import { kycRateLimiter } from '../middleware/rateLimiter.middleware.js';
+import authenticate from '../middleware/auth.middleware.js';
+import validateRequest from '../middleware/validation.middleware.js';
+
+import { submitKycIdentitySchema } from '../schemas/kyc.schema.js';
+
+const authRepository = new AuthRepository(prisma);
+const kycRepository = new KycRepository(prisma);
+
+const dojahClient = new DojahClient(logger);
+
+const kycService = new KycService(
+  kycRepository,
+  authRepository,
+  dojahClient,
+  logger,
+);
+
+const kycController = new KycController(kycService);
+
+const kycRouteDependencies = {
+  controller: kycController,
+  authenticate: authenticate(authRepository),
+  validateKycSubmission: validateRequest(submitKycIdentitySchema),
+  kycRateLimiter,
+};
+
+export default kycRouteDependencies;
