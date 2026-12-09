@@ -1,0 +1,68 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import pinoHttp from 'pino-http';
+import swaggerUi from 'swagger-ui-express';
+
+import { env } from './config/env.js';
+import { logger } from './config/logger.js';
+import { swaggerSpec } from './config/swagger.js';
+
+import healthRouter from './routes/health.route.js';
+
+import { globalApiRateLimiter } from './middleware/rateLimiter.middleware.js';
+
+import { notFoundHandler } from './middleware/notFound.middleware.js';
+
+import { errorHandler } from './middleware/errorHandler.middleware.js';
+
+const app: express.Application = express();
+
+// HTTP request logging
+app.use(
+  (
+    pinoHttp as unknown as (options: {
+      logger: typeof logger;
+    }) => express.RequestHandler
+  )({ logger }),
+);
+
+// Security headers
+app.use(helmet());
+
+// CORS configuration
+app.use(
+  cors({
+    origin: env.CLIENT_URL,
+    credentials: true,
+  }),
+);
+
+// Request body parsing
+app.use(express.json({ limit: '10kb' }));
+app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+
+// Cookie parsing
+app.use(cookieParser());
+
+// API documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+// Health endpoints
+app.use('/health', healthRouter);
+
+// Global API rate limiting
+app.use(env.API_PREFIX, globalApiRateLimiter);
+
+// Future versioned feature routes will be mounted here.
+// app.use(`${env.API_PREFIX}/auth`, authRouter);
+// app.use(`${env.API_PREFIX}/kyc`, kycRouter);
+
+// Handle unknown routes
+app.use(notFoundHandler);
+
+// Central error handler
+app.use(errorHandler);
+
+export default app;

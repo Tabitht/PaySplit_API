@@ -1,0 +1,63 @@
+import 'dotenv/config';
+
+import { z } from 'zod';
+
+const envSchema = z.object({
+  NODE_ENV: z
+    .enum(['development', 'test', 'production'])
+    .default('development'),
+
+  PORT: z.coerce.number().int().positive().default(5000),
+
+  API_PREFIX: z.string().default('/api/v1'),
+
+  APP_URL: z.string().url().default('http://localhost:5000'),
+
+  CLIENT_URL: z.string().url().default('http://localhost:3000'),
+
+  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+
+  REDIS_URL: z.string().url().default('redis://127.0.0.1:6379'),
+
+  JWT_ACCESS_SECRET: z
+    .string()
+    .min(32, 'JWT_ACCESS_SECRET must contain at least 32 characters'),
+
+  JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
+
+  REFRESH_TOKEN_EXPIRES_IN_DAYS: z.coerce.number().int().positive().default(30),
+
+  LOG_LEVEL: z
+    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+    .default('info'),
+
+  RESEND_API_KEY: z.string().optional(),
+
+  EMAIL_FROM: z.string().optional(),
+
+  DOJAH_APP_ID: z.string().optional(),
+
+  DOJAH_SECRET_KEY: z.string().optional(),
+
+  DOJAH_BASE_URL: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().url().optional(),
+  ),
+
+  PAYSTACK_SECRET_KEY: z.string().optional(),
+
+  PAYSTACK_BASE_URL: z.string().url().default('https://api.paystack.co'),
+});
+
+const parsedEnv = envSchema.safeParse(process.env);
+
+if (!parsedEnv.success) {
+  console.error(
+    'Invalid environment configuration:',
+    z.treeifyError(parsedEnv.error),
+  );
+
+  process.exit(1);
+}
+
+export const env = parsedEnv.data;
