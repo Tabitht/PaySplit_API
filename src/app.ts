@@ -23,8 +23,18 @@ import userRoutes from './routes/user.route.js';
 import walletRoutes from './routes/wallet.route.js';
 import beneficiaryRoutes from './routes/beneficiary.route.js';
 import splitRuleRoutes from './routes/splitRule.route.js';
+import splitExecutionRoutes from './routes/splitExecution.route.js';
+import salaryAccountRouter from './routes/salaryAccount.route.js';
+import paystackRoutes from './routes/paystack.route.js';
 
 const app: express.Application = express();
+
+// Paystack must verify the exact raw JSON body.
+app.use(
+  `${env.API_PREFIX}/paystack`,
+  express.raw({ type: 'application/json', limit: '10kb' }),
+  paystackRoutes,
+);
 
 // HTTP request logging
 app.use(
@@ -69,6 +79,8 @@ app.use(`${env.API_PREFIX}/profile`, userRoutes);
 app.use(`${env.API_PREFIX}/wallets`, walletRoutes);
 app.use(`${env.API_PREFIX}/beneficiaries`, beneficiaryRoutes);
 app.use(`${env.API_PREFIX}/split-rules`, splitRuleRoutes);
+app.use(`${env.API_PREFIX}/split-executions`, splitExecutionRoutes);
+app.use(env.API_PREFIX, salaryAccountRouter);
 
 // Handle unknown routes
 app.use(notFoundHandler);

@@ -18,8 +18,8 @@ model User {
   role   UserRole   @default(USER)
   status UserStatus @default(ACTIVE)
 
-  countryCode String? // ISO 3166-1 alpha-2, e.g. NG
-  phoneNumber String? @unique // Store in E.164 format
+  countryCode String?
+  phoneNumber String? @unique
 
   avatarUrl       String?
   emailVerifiedAt DateTime?
@@ -29,15 +29,20 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  //kyc relations
+  // KYC
   kycProfile KycProfile?
 
-  //Financials relations
+  // Financials
   wallets       Wallet[]
   beneficiaries Beneficiary[]
   splitRules    SplitRule[]
+  splitExecutions SplitExecution[]
 
-  // Authentication relations
+  // Salary
+  salaryAccount  SalaryAccount?
+  salarySettings SalarySettings?
+
+  // Authentication
   refreshTokens      RefreshToken[]
   resetTokens        ResetToken[]
   verificationTokens VerificationToken[]

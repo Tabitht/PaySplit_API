@@ -2,62 +2,112 @@ import 'dotenv/config';
 
 import { z } from 'zod';
 
-const envSchema = z.object({
-  NODE_ENV: z
-    .enum(['development', 'test', 'production'])
-    .default('development'),
+const envSchema = z
+  .object({
+    NODE_ENV: z
+      .enum(['development', 'test', 'production'])
+      .default('development'),
 
-  PORT: z.coerce.number().int().positive().default(5000),
+    PORT: z.coerce.number().int().positive().default(5000),
 
-  API_PREFIX: z.string().default('/api/v1'),
+    API_PREFIX: z.string().default('/api/v1'),
 
-  APP_URL: z.string().url().default('http://localhost:5000'),
+    APP_URL: z.string().url().default('http://localhost:5000'),
 
-  CLIENT_URL: z.string().url().default('http://localhost:3000'),
+    CLIENT_URL: z.string().url().default('http://localhost:3000'),
 
-  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+    DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
 
-  REDIS_URL: z.string().url().default('redis://127.0.0.1:6379'),
+    REDIS_URL: z.string().url().default('redis://127.0.0.1:6379'),
 
-  JWT_ACCESS_SECRET: z
-    .string()
-    .min(32, 'JWT_ACCESS_SECRET must contain at least 32 characters'),
+    JWT_ACCESS_SECRET: z
+      .string()
+      .min(32, 'JWT_ACCESS_SECRET must contain at least 32 characters'),
 
-  JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
+    JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
 
-  REFRESH_TOKEN_EXPIRES_IN_DAYS: z.coerce.number().int().positive().default(30),
+    REFRESH_TOKEN_EXPIRES_IN_DAYS: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(30),
 
-  LOG_LEVEL: z
-    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
-    .default('info'),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
 
-  RESEND_API_KEY: z.string().optional(),
+    RESEND_API_KEY: z.string().optional(),
 
-  EMAIL_FROM: z.string().optional(),
+    EMAIL_FROM: z.string().optional(),
 
-  DOJAH_APP_ID: z.string().optional(),
+    DOJAH_APP_ID: z.string().optional(),
 
-  DOJAH_SECRET_KEY: z.string().optional(),
+    DOJAH_SECRET_KEY: z.string().optional(),
 
-  DOJAH_BASE_URL: z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    z.string().url().optional(),
-  ),
-
-  PAYSTACK_SECRET_KEY: z.string().optional(),
-
-  PAYSTACK_BASE_URL: z.string().url().default('https://api.paystack.co'),
-
-  OUTBOX_ENCRYPTION_KEY: z
-    .string()
-    .regex(
-      /^[A-Za-z0-9+/]{43}=$/,
-      'OUTBOX_ENCRYPTION_KEY must be a valid base64-encoded 32-byte key.',
+    DOJAH_BASE_URL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().url().optional(),
     ),
-  CSRF_SECRET: z
-    .string()
-    .min(32, 'CSRF_SECRET must contain at least 32 characters.'),
-});
+
+    PAYSTACK_SECRET_KEY: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().optional(),
+    ),
+
+    SALARY_ACCOUNT_ENCRYPTION_KEY: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z
+        .string()
+        .regex(
+          /^[A-Za-z0-9+/]{43}=$/,
+          'SALARY_ACCOUNT_ENCRYPTION_KEY must be a valid base64-encoded 32-byte key.',
+        )
+        .optional(),
+    ),
+
+    PAYSTACK_BASE_URL: z.string().url().default('https://api.paystack.co'),
+
+    PAYSTACK_DVA_BANK_SLUG: z.string().min(1).default('test-bank'),
+
+    OUTBOX_ENCRYPTION_KEY: z
+      .string()
+      .regex(
+        /^[A-Za-z0-9+/]{43}=$/,
+        'OUTBOX_ENCRYPTION_KEY must be a valid base64-encoded 32-byte key.',
+      ),
+
+    CSRF_SECRET: z
+      .string()
+      .min(32, 'CSRF_SECRET must contain at least 32 characters.'),
+  })
+  .superRefine((values, context) => {
+    if (values.NODE_ENV !== 'production') {
+      return;
+    }
+
+    const requiredProductionValues = [
+      'PAYSTACK_SECRET_KEY',
+      'SALARY_ACCOUNT_ENCRYPTION_KEY',
+    ] as const;
+
+    for (const key of requiredProductionValues) {
+      if (!values[key]) {
+        context.addIssue({
+          code: 'custom',
+          path: [key],
+          message: `${key} is required in production.`,
+        });
+      }
+    }
+
+    if (values.PAYSTACK_DVA_BANK_SLUG === 'test-bank') {
+      context.addIssue({
+        code: 'custom',
+        path: ['PAYSTACK_DVA_BANK_SLUG'],
+        message: 'The test-bank provider cannot be used in production.',
+      });
+    }
+  });
 
 const parsedEnv = envSchema.safeParse(process.env);
 

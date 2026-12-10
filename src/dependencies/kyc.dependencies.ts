@@ -15,6 +15,7 @@ import authenticate from '../middleware/auth.middleware.js';
 import validateRequest from '../middleware/validation.middleware.js';
 
 import { submitKycIdentitySchema } from '../schemas/kyc.schema.js';
+import type { RequestHandler } from 'express';
 
 const authRepository = new AuthRepository(prisma);
 const kycRepository = new KycRepository(prisma);
@@ -30,7 +31,14 @@ const kycService = new KycService(
 
 const kycController = new KycController(kycService);
 
-const kycRouteDependencies = {
+interface KycRouteDependencies {
+  controller: KycController;
+  authenticate: RequestHandler;
+  validateKycSubmission: RequestHandler;
+  kycRateLimiter: RequestHandler;
+}
+
+const kycRouteDependencies: KycRouteDependencies = {
   controller: kycController,
   authenticate: authenticate(authRepository),
   validateKycSubmission: validateRequest(submitKycIdentitySchema),

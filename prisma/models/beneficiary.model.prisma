@@ -38,6 +38,7 @@ model Beneficiary {
 
   user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   splitRule SplitRule[]
+  transfers BeneficiaryTransfer[]
 
   @@index([userId])
   @@index([userId, category])

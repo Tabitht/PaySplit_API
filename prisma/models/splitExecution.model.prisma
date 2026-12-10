@@ -1,0 +1,126 @@
+enum SplitExecutionType {
+  AUTOMATIC
+  MANUAL
+}
+
+enum SplitExecutionStatus {
+  PENDING
+  SUCCESSFUL
+  PARTIALLY_COMPLETED
+  FAILED
+}
+
+enum SplitAllocationStatus {
+  SUCCESSFUL
+  PENDING
+  FAILED
+  SKIPPED_INSUFFICIENT_FUNDS
+  SKIPPED_ELIGIBILITY
+}
+
+enum SalaryPaymentStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+}
+
+enum BeneficiaryTransferStatus {
+  QUEUED
+  PROCESSING
+  PENDING
+  SUCCESSFUL
+  FAILED
+  UNKNOWN
+}
+
+model SalaryPayment {
+  id                String              @id @default(cuid())
+  salaryAccountId   String
+  providerReference String              @unique
+  amount            BigInt
+  status            SalaryPaymentStatus @default(PENDING)
+  receivedAt        DateTime            @default(now())
+  confirmedAt       DateTime?
+
+  salaryAccount   SalaryAccount    @relation(fields: [salaryAccountId], references: [id], onDelete: Restrict)
+  splitExecutions SplitExecution[]
+
+  @@index([salaryAccountId, receivedAt])
+  @@index([status, receivedAt])
+}
+
+model SplitExecution {
+  id                String               @id @default(cuid())
+  userId            String
+  salaryAccountId   String?
+  salaryPaymentId   String?
+  idempotencyKey    String?              @unique
+  type              SplitExecutionType
+  status            SplitExecutionStatus
+  salaryAmount      BigInt
+  allocatedAmount   BigInt               @default(0)
+  remainingAmount   BigInt               @default(0)
+  walletAmount      BigInt               @default(0)
+  beneficiaryAmount BigInt               @default(0)
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  user          User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  salaryAccount SalaryAccount?             @relation(fields: [salaryAccountId], references: [id], onDelete: SetNull)
+  salaryPayment SalaryPayment?             @relation(fields: [salaryPaymentId], references: [id], onDelete: SetNull)
+  allocations   SplitExecutionAllocation[]
+
+  @@index([userId, createdAt])
+  @@index([salaryPaymentId])
+  @@index([salaryAccountId, createdAt])
+}
+
+model SplitExecutionAllocation {
+  id                  String                  @id @default(cuid())
+  executionId         String
+  ruleId              String?
+  ruleName            String
+  destinationType     SplitRuleDestinationType
+  destinationId       String?
+  destinationName     String
+  allocationMethod    SplitRuleAllocationMethod
+  requestedAmount     BigInt
+  actualAmount        BigInt                  @default(0)
+  priority            Int
+  status              SplitAllocationStatus
+  reason              String?
+  transactionReference String?                @unique
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+
+  execution SplitExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  beneficiaryTransfer BeneficiaryTransfer?
+
+  @@index([executionId, priority])
+  @@index([ruleId])
+}
+
+model BeneficiaryTransfer {
+  id             String                    @id @default(cuid())
+  allocationId   String                    @unique
+  beneficiaryId  String
+  reference      String                    @unique
+  status         BeneficiaryTransferStatus @default(QUEUED)
+  amount         BigInt
+  recipientCode  String?
+  transferCode   String?
+  attempts       Int                       @default(0)
+  failureCode    String?
+  failureMessage String?                   @db.Text
+  nextAttemptAt  DateTime?
+  submittedAt    DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+
+  allocation  SplitExecutionAllocation @relation(fields: [allocationId], references: [id], onDelete: Restrict)
+  beneficiary Beneficiary              @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
+
+  @@index([status, nextAttemptAt])
+  @@index([beneficiaryId, createdAt])
+}

@@ -1,0 +1,178 @@
+enum SalaryAccountProvider {
+  PAYSTACK
+}
+
+enum SalaryAccountStatus {
+  PENDING
+  ACTIVE
+  FAILED
+  SUSPENDED
+}
+
+enum SalaryProvisioningAttemptStatus {
+  STARTED
+  SUBMITTED
+  SUCCEEDED
+  FAILED
+  UNKNOWN
+}
+
+enum PaystackWebhookEventStatus {
+  RECEIVED
+  PROCESSING
+  PROCESSED
+  RETRYABLE_FAILED
+  DEAD_LETTER
+}
+
+enum SalaryLedgerEntryType {
+  SALARY_CREDIT
+  SPLIT_DEBIT
+  SPLIT_REFUND
+}
+
+model SalaryAccount {
+  id     String @id @default(cuid())
+  userId String @unique
+
+  provider SalaryAccountProvider @default(PAYSTACK)
+  status   SalaryAccountStatus   @default(PENDING)
+
+  // Paystack customer and dedicated account identifiers.
+  providerCustomerId   String?
+  providerCustomerCode String? @unique
+  providerAccountId    String? @unique
+
+  // Account details. Never persist the full account number in plaintext.
+  accountName              String?
+  accountNumberEncrypted   String? @db.Text
+  accountNumberLast4       String?
+  accountNumberFingerprint String? @unique
+
+  bankName String?
+  bankSlug String?
+  currency String  @default("NGN")
+  availableBalance BigInt @default(0)
+
+  failureCode    String?
+  failureMessage String? @db.Text
+
+  assignedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user                 User                               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  provisioningAttempts SalaryAccountProvisioningAttempt[]
+  webhookEvents        PaystackWebhookEvent[]
+  salaryPayments       SalaryPayment[]
+  splitExecutions      SplitExecution[]
+  ledgerEntries        SalaryLedgerEntry[]
+
+  @@index([status, updatedAt])
+  @@index([provider, status])
+}
+
+model SalaryLedgerEntry {
+  id              String                 @id @default(cuid())
+  salaryAccountId String
+  type            SalaryLedgerEntryType
+  amount          BigInt
+  balanceBefore   BigInt
+  balanceAfter    BigInt
+  reference       String                 @unique
+  description     String?
+  createdAt       DateTime               @default(now())
+
+  salaryAccount SalaryAccount @relation(fields: [salaryAccountId], references: [id], onDelete: Restrict)
+
+  @@index([salaryAccountId, createdAt])
+  @@index([type, createdAt])
+}
+
+model SalaryAccountProvisioningAttempt {
+  id              String @id @default(cuid())
+  salaryAccountId String
+
+  attemptNumber  Int
+  idempotencyKey String @unique
+
+  status SalaryProvisioningAttemptStatus @default(STARTED)
+
+  providerCustomerCode String?
+  providerRequestId    String?
+
+  failureCode    String?
+  failureMessage String? @db.Text
+
+  nextRetryAt DateTime?
+  startedAt   DateTime  @default(now())
+  submittedAt DateTime?
+  completedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  salaryAccount SalaryAccount @relation(fields: [salaryAccountId], references: [id], onDelete: Restrict)
+
+  @@unique([salaryAccountId, attemptNumber])
+  @@index([status, nextRetryAt])
+  @@index([salaryAccountId, createdAt])
+}
+
+model SalarySettings {
+  id     String @id @default(cuid())
+  userId String @unique
+
+  // Null means the user has not configured an expected salary day.
+  expectedSalaryDay Int? @db.SmallInt
+
+  // Used when calculating the next expected salary date.
+  timezone String @default("Africa/Lagos")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expectedSalaryDay])
+}
+
+model PaystackWebhookEvent {
+  id String @id @default(cuid())
+
+  eventType String
+
+  // Stable application-generated key for deduplicating provider events.
+  deduplicationKey String @unique
+
+  // Paystack resource identifier, when available.
+  providerResourceId String?
+
+  // Store only a sanitized payload. Never persist raw BVN or full account details.
+  payload Json
+
+  status PaystackWebhookEventStatus @default(RECEIVED)
+
+  attemptCount  Int       @default(0)
+  nextAttemptAt DateTime?
+  receivedAt    DateTime  @default(now())
+  processedAt   DateTime?
+
+  // Useful for signature verification audit and webhook key rotation.
+  signatureKeyId String?
+  rawBodyHash    String
+
+  lastErrorCode    String?
+  lastErrorMessage String? @db.Text
+
+  salaryAccountId String?
+  salaryAccount   SalaryAccount? @relation(fields: [salaryAccountId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, nextAttemptAt])
+  @@index([eventType, receivedAt])
+  @@index([salaryAccountId, receivedAt])
+  @@index([rawBodyHash])
+}
