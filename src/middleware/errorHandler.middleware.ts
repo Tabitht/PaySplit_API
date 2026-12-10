@@ -28,5 +28,6 @@ export const errorHandler: ErrorRequestHandler = (
   response.status(statusCode).json({
     success: false,
     message,
+    ...(isOperationalError && error.errors ? { errors: error.errors } : {}),
   });
 };

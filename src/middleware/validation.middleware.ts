@@ -8,7 +8,12 @@ const validateBody = (schema: ZodType): RequestHandler => {
     const result = schema.safeParse(req.body);
 
     if (!result.success) {
-      next(new AppError('Request validation failed.', 400));
+      const errors = result.error.issues.map((issue) => ({
+        field: issue.path.length > 0 ? issue.path.join('.') : 'body',
+        message: issue.message,
+      }));
+
+      next(new AppError('Request validation failed.', 400, true, errors));
       return;
     }
 

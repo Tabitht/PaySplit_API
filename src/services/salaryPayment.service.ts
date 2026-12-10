@@ -10,6 +10,7 @@ import type { IBeneficiaryTransferService } from '../interfaces/beneficiaryTrans
 
 import PaystackWebhookIntegration from '../integrations/paystack/paystackWebhook.integration.js';
 import PaystackPaymentsIntegration from '../integrations/paystack/paystackPayments.integration.js';
+import { PaystackIntegrationError } from '../integrations/paystack/paystackDva.integration.js';
 import { AppError } from '../utils/appError.util.js';
 import { hashWebhookBody } from '../repositories/paystackWebhook.repository.js';
 
@@ -51,6 +52,7 @@ class SalaryPaymentService {
 
   private getCustomerCode(data: Record<string, unknown>): string | null {
     const customer = data['customer'];
+
     if (
       typeof customer === 'object' &&
       customer !== null &&
@@ -67,6 +69,7 @@ class SalaryPaymentService {
 
   private getResourceId(data: Record<string, unknown>): string | null {
     const id = data['id'];
+
     return typeof id === 'string' || typeof id === 'number' ? String(id) : null;
   }
 
@@ -91,6 +94,7 @@ class SalaryPaymentService {
         'customer_code',
       ]) {
         const value = data[key];
+
         if (
           typeof value === 'string' ||
           typeof value === 'number' ||
@@ -101,12 +105,38 @@ class SalaryPaymentService {
       }
 
       const customerCode = this.getCustomerCode(data);
+
       if (customerCode) {
         safeData['customer_code'] = customerCode;
       }
     }
 
     return { event, data: safeData as Prisma.InputJsonObject };
+  }
+
+  private isRetryableError(error: unknown): boolean {
+    if (error instanceof PaystackIntegrationError) {
+      return error.retryable || error.outcomeUnknown;
+    }
+
+    if (error instanceof AppError) {
+      return error.statusCode >= 500;
+    }
+
+    // Unexpected errors should be retried because they may be transient.
+    return true;
+  }
+
+  private getErrorCode(error: unknown): string {
+    if (error instanceof PaystackIntegrationError) {
+      return error.providerCode ?? `PAYSTACK_${error.statusCode}`;
+    }
+
+    if (error instanceof AppError) {
+      return `HTTP_${error.statusCode}`;
+    }
+
+    return error instanceof Error ? error.name : 'UNKNOWN_ERROR';
   }
 
   async processWebhook(
@@ -119,6 +149,7 @@ class SalaryPaymentService {
     }
 
     let decoded: unknown;
+
     try {
       decoded = JSON.parse(input.rawBody.toString('utf8'));
     } catch {
@@ -126,12 +157,15 @@ class SalaryPaymentService {
     }
 
     const parsed = webhookPayloadSchema.safeParse(decoded);
+
     if (!parsed.success) {
       throw new AppError('Paystack webhook payload is invalid.', 400);
     }
 
     const { event, data } = parsed.data;
+
     const providerResourceId = data ? this.getResourceId(data) : null;
+
     const deduplicationKey = providerResourceId
       ? `${event}:${providerResourceId}`
       : `${event}:${hashWebhookBody(input.rawBody)}`;
@@ -157,6 +191,7 @@ class SalaryPaymentService {
         }
 
         const reference = data['reference'].trim();
+
         if (!reference) {
           throw new AppError('Paystack payment reference is missing.', 400);
         }
@@ -177,10 +212,9 @@ class SalaryPaymentService {
         }
 
         const customerCode = verified.customer.customer_code.trim();
+
         const account =
-          await this.repository.findActiveSalaryAccountByCustomerCode(
-            customerCode,
-          );
+          await this.repository.findSalaryAccountByCustomerCode(customerCode);
 
         if (!account || account.currency !== verified.currency) {
           throw new AppError(
@@ -190,6 +224,7 @@ class SalaryPaymentService {
         }
 
         salaryAccountId = account.id;
+
         await this.splitExecutionService.processConfirmedSalaryPayment(
           account.userId,
           verified.reference,
@@ -202,9 +237,11 @@ class SalaryPaymentService {
           event === 'transfer.reversed')
       ) {
         const reference = data['reference'];
+
         if (typeof reference !== 'string' || !reference.trim()) {
           throw new AppError('Paystack transfer reference is missing.', 400);
         }
+
         await this.beneficiaryTransferService.handleProviderEvent(
           reference.trim(),
           event,
@@ -219,6 +256,7 @@ class SalaryPaymentService {
         ].includes(event)
       ) {
         const customerCode = this.getCustomerCode(data);
+
         if (!customerCode) {
           throw new AppError(
             'Paystack webhook customer could not be identified.',
@@ -227,9 +265,8 @@ class SalaryPaymentService {
         }
 
         const account =
-          await this.repository.findActiveSalaryAccountByCustomerCode(
-            customerCode,
-          );
+          await this.repository.findSalaryAccountByCustomerCode(customerCode);
+
         salaryAccountId = account?.id;
 
         switch (event) {
@@ -238,17 +275,20 @@ class SalaryPaymentService {
               customerCode,
             );
             break;
+
           case 'customeridentification.failed':
             await this.salaryAccountService.handleCustomerIdentificationFailure(
               customerCode,
               this.getFailureReason(data),
             );
             break;
+
           case 'dedicatedaccount.assign.success':
             await this.salaryAccountService.handleDvaAssignmentSuccess(
               customerCode,
             );
             break;
+
           case 'dedicatedaccount.assign.failed':
             await this.salaryAccountService.handleDvaAssignmentFailure(
               customerCode,
@@ -259,19 +299,15 @@ class SalaryPaymentService {
       }
 
       await this.repository.markEventProcessed(claim.event.id, salaryAccountId);
+
       return { duplicate: false };
     } catch (error) {
-      const retryable = !(error instanceof AppError) || error.statusCode >= 500;
+      const retryable = this.isRetryableError(error);
 
       await this.repository.markEventFailed({
         eventId: claim.event.id,
         retryable,
-        errorCode:
-          error instanceof AppError
-            ? `HTTP_${error.statusCode}`
-            : error instanceof Error
-              ? error.name
-              : 'UNKNOWN_ERROR',
+        errorCode: this.getErrorCode(error),
         errorMessage:
           error instanceof Error
             ? error.message
@@ -279,6 +315,15 @@ class SalaryPaymentService {
       });
 
       if (retryable) {
+        this.logger.error(
+          {
+            eventType: event,
+            providerResourceId,
+            errorType: error instanceof Error ? error.name : 'UnknownError',
+          },
+          'Paystack webhook processing failed and will be retried.',
+        );
+
         throw error;
       }
 
@@ -287,9 +332,13 @@ class SalaryPaymentService {
           eventType: event,
           providerResourceId,
           errorType: error instanceof Error ? error.name : 'UnknownError',
+          errorCode: this.getErrorCode(error),
         },
-        'Paystack webhook was rejected and recorded as a dead letter.',
+        'Paystack webhook processing failed permanently and was recorded as a dead letter.',
       );
+
+      // Acknowledge permanently rejected events so Paystack does not
+      // continue delivering an event that cannot succeed through retries.
       return { duplicate: false };
     }
   }

@@ -1,10 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import type { PrismaClient } from '../generated/prisma/client.js';
-import {
-  PaystackWebhookEventStatus,
-  SalaryAccountStatus,
-} from '../generated/prisma/client.js';
+import { PaystackWebhookEventStatus } from '../generated/prisma/client.js';
 import type {
   IClaimWebhookEvent,
   IPaystackWebhookRepository,
@@ -132,15 +129,11 @@ class PaystackWebhookRepository implements IPaystackWebhookRepository {
       },
     });
   }
-
-  async findActiveSalaryAccountByCustomerCode(
+  async findSalaryAccountByCustomerCode(
     customerCode: string,
   ): Promise<{ id: string; userId: string; currency: string } | null> {
-    return this.prisma.salaryAccount.findFirst({
-      where: {
-        providerCustomerCode: customerCode,
-        status: SalaryAccountStatus.ACTIVE,
-      },
+    return this.prisma.salaryAccount.findUnique({
+      where: { providerCustomerCode: customerCode },
       select: { id: true, userId: true, currency: true },
     });
   }

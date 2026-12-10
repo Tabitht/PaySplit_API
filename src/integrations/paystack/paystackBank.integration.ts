@@ -99,6 +99,13 @@ class PaystackBankIntegration implements IBeneficiaryAccountLookup {
     if (!response.ok) {
       const providerMessage = this.getProviderMessage(payload);
 
+      if (response.status === 429) {
+        throw new AppError(
+          'The payment provider has temporarily limited account verification. Please try again later.',
+          429,
+        );
+      }
+
       if (response.status === 400 || response.status === 404) {
         throw new AppError(
           providerMessage ??

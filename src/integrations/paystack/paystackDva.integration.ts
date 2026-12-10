@@ -1,10 +1,17 @@
 import { z } from 'zod';
 
 import { env } from '../../config/env.js';
+import { logger } from '../../config/logger.js';
 
 interface PaystackApiResponse {
   status: boolean;
   message: string;
+}
+
+interface PaystackProviderError {
+  message?: string;
+  code?: string;
+  type?: string;
 }
 
 const paystackBankSchema = z.object({
@@ -118,12 +125,7 @@ class PaystackDvaIntegration {
   private readonly preferredBank: string;
 
   constructor() {
-    if (!env.PAYSTACK_SECRET_KEY) {
-      this.secretKey = undefined;
-    } else {
-      this.secretKey = env.PAYSTACK_SECRET_KEY;
-    }
-
+    this.secretKey = env.PAYSTACK_SECRET_KEY;
     this.baseUrl = env.PAYSTACK_BASE_URL;
     this.preferredBank = env.PAYSTACK_DVA_BANK_SLUG;
   }
@@ -136,31 +138,94 @@ class PaystackDvaIntegration {
     return this.secretKey;
   }
 
+  private getProviderError(responseBody: unknown): PaystackProviderError {
+    if (typeof responseBody !== 'object' || responseBody === null) {
+      return {};
+    }
+
+    const body = responseBody as Record<string, unknown>;
+
+    return {
+      ...(typeof body['message'] === 'string'
+        ? { message: body['message'] }
+        : {}),
+      ...(typeof body['code'] === 'string' ? { code: body['code'] } : {}),
+      ...(typeof body['type'] === 'string' ? { type: body['type'] } : {}),
+    };
+  }
+
+  private logProviderFailure(
+    operation: string,
+    details: {
+      statusCode: number | null;
+      retryable: boolean;
+      outcomeUnknown: boolean;
+      providerMessage?: string;
+      providerCode?: string;
+      providerType?: string;
+      errorName?: string;
+      errorMessage?: string;
+      responseContentType?: string;
+      validationIssues?: string[];
+    },
+  ): void {
+    logger.error(
+      {
+        integration: 'paystack',
+        operation,
+        ...details,
+      },
+      'Paystack API request failed.',
+    );
+  }
+
   private async request<T extends PaystackApiResponse>(
+    operation: string,
     path: string,
     method: 'GET' | 'POST',
     schema: z.ZodType<T>,
     body?: Record<string, unknown>,
   ): Promise<T> {
+    // Resolve configuration outside the fetch try/catch.
+    // A missing secret key is a configuration error, not a network error.
+    const secretKey = this.getSecretKey();
+
     let response: Response;
 
     try {
       response = await fetch(`${this.baseUrl}${path}`, {
         method,
         headers: {
-          Authorization: `Bearer ${this.getSecretKey()}`,
+          Authorization: `Bearer ${secretKey}`,
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
         signal: AbortSignal.timeout(15_000),
       });
-    } catch {
+    } catch (error: unknown) {
+      const errorName = error instanceof Error ? error.name : 'UnknownError';
+
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : 'An unknown network error occurred.';
+
+      const outcomeUnknown = method === 'POST';
+
+      this.logProviderFailure(operation, {
+        statusCode: null,
+        retryable: true,
+        outcomeUnknown,
+        errorName,
+        errorMessage,
+      });
+
       throw new PaystackIntegrationError(
         'Unable to determine the outcome of the Paystack request.',
         null,
         true,
-        method === 'POST',
+        outcomeUnknown,
       );
     }
 
@@ -168,39 +233,99 @@ class PaystackDvaIntegration {
 
     try {
       responseBody = await response.json();
-    } catch {
+    } catch (error: unknown) {
+      const errorName = error instanceof Error ? error.name : 'InvalidResponse';
+
+      const retryable =
+        response.status === 408 ||
+        response.status === 429 ||
+        response.status >= 500;
+
+      const outcomeUnknown =
+        method === 'POST' && (response.ok || response.status >= 500);
+
+      const responseContentType = response.headers.get('content-type');
+
+      this.logProviderFailure(operation, {
+        statusCode: response.status,
+        retryable,
+        outcomeUnknown,
+        errorName,
+        ...(responseContentType ? { responseContentType } : {}),
+      });
+
       throw new PaystackIntegrationError(
         'Paystack returned an invalid response.',
         response.status,
-        response.status >= 500,
-        method === 'POST' && response.status >= 500,
+        retryable,
+        outcomeUnknown,
       );
     }
 
     if (!response.ok) {
-      const message =
-        typeof responseBody === 'object' &&
-        responseBody !== null &&
-        'message' in responseBody &&
-        typeof responseBody.message === 'string'
-          ? responseBody.message
-          : 'Paystack request failed.';
+      const providerError = this.getProviderError(responseBody);
+
+      const message = providerError.message ?? 'Paystack request failed.';
+
+      const retryable =
+        response.status === 408 ||
+        response.status === 429 ||
+        response.status >= 500;
+
+      const outcomeUnknown =
+        method === 'POST' &&
+        (response.status === 408 || response.status >= 500);
+
+      this.logProviderFailure(operation, {
+        statusCode: response.status,
+        retryable,
+        outcomeUnknown,
+        providerMessage: message,
+        ...(providerError.code ? { providerCode: providerError.code } : {}),
+        ...(providerError.type ? { providerType: providerError.type } : {}),
+      });
 
       throw new PaystackIntegrationError(
         message,
         response.status,
-        response.status === 408 ||
-          response.status === 429 ||
-          response.status >= 500,
-        method === 'POST' && response.status >= 500,
+        retryable,
+        outcomeUnknown,
+        providerError.code,
       );
     }
 
     const parsed = schema.safeParse(responseBody);
 
-    if (!parsed.success || !parsed.data.status) {
+    if (!parsed.success) {
+      const validationIssues = parsed.error.issues.map((issue) =>
+        issue.path.join('.'),
+      );
+
+      this.logProviderFailure(operation, {
+        statusCode: response.status,
+        retryable: false,
+        outcomeUnknown: method === 'POST',
+        validationIssues,
+      });
+
       throw new PaystackIntegrationError(
         'Paystack returned an unexpected response.',
+        response.status,
+        false,
+        method === 'POST',
+      );
+    }
+
+    if (!parsed.data.status) {
+      this.logProviderFailure(operation, {
+        statusCode: response.status,
+        retryable: false,
+        outcomeUnknown: method === 'POST',
+        providerMessage: parsed.data.message,
+      });
+
+      throw new PaystackIntegrationError(
+        parsed.data.message,
         response.status,
         false,
         method === 'POST',
@@ -214,6 +339,7 @@ class PaystackDvaIntegration {
     input: CreatePaystackCustomerInput,
   ): Promise<PaystackCustomer> {
     const response = await this.request(
+      'createCustomer',
       '/customer',
       'POST',
       paystackCreateCustomerResponseSchema,
@@ -230,6 +356,7 @@ class PaystackDvaIntegration {
 
   async getCustomer(customerCode: string): Promise<PaystackCustomer> {
     const response = await this.request(
+      'getCustomer',
       `/customer/${encodeURIComponent(customerCode)}`,
       'GET',
       paystackFetchCustomerResponseSchema,
@@ -243,6 +370,7 @@ class PaystackDvaIntegration {
     input: ValidatePaystackCustomerInput,
   ): Promise<void> {
     await this.request(
+      'validateCustomer',
       `/customer/${encodeURIComponent(customerCode)}/identification`,
       'POST',
       paystackIdentificationResponseSchema,
@@ -260,6 +388,7 @@ class PaystackDvaIntegration {
 
   async createDedicatedAccount(customerCode: string): Promise<void> {
     await this.request(
+      'createDedicatedAccount',
       '/dedicated_account',
       'POST',
       paystackCreateDvaResponseSchema,

@@ -80,7 +80,7 @@ salaryAccountRouter.post(
  *             properties:
  *               bvn:
  *                 type: string
- *                 example: '222222222221'
+ *                 example: '22222222221'
  *               accountNumber:
  *                 type: string
  *                 example: '0111111111'

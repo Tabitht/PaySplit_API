@@ -105,12 +105,12 @@ const swaggerOptions: swaggerJsdoc.Options = {
             email: {
               type: 'string',
               format: 'email',
-              example: 'user@example.com',
+              example: 'tabithaimafidon@gmail.com',
             },
             password: {
               type: 'string',
               format: 'password',
-              example: 'StrongPassword123!',
+              example: 'PaySplitLocalTest@123',
             },
           },
         },

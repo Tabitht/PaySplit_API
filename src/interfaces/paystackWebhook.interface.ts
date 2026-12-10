@@ -26,7 +26,7 @@ export interface IPaystackWebhookRepository {
     errorCode: string;
     errorMessage: string;
   }): Promise<void>;
-  findActiveSalaryAccountByCustomerCode(
+  findSalaryAccountByCustomerCode(
     customerCode: string,
   ): Promise<{ id: string; userId: string; currency: string } | null>;
 }

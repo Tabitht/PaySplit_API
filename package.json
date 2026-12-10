@@ -18,7 +18,8 @@
     "test:coverage": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --coverage",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:studio": "prisma studio"
+    "prisma:studio": "prisma studio",
+    "seed:salary-test-user": "tsx prisma/seedSalaryAccountUser.ts"
   },
   "keywords": [],
   "author": "",
