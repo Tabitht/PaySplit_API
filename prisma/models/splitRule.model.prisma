@@ -1,0 +1,42 @@
+enum SplitRuleDestinationType {
+  WALLET
+  BENEFICIARY
+}
+
+enum SplitRuleAllocationMethod {
+  FIXED
+  PERCENTAGE
+}
+
+enum SplitRuleStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+}
+
+model SplitRule {
+  id               String                    @id @default(cuid())
+  userId           String
+  name             String
+  destinationType  SplitRuleDestinationType
+  walletId         String?
+  beneficiaryId    String?
+  allocationMethod SplitRuleAllocationMethod
+  fixedAmount      BigInt?
+  percentageBps    Int?
+  priority         Int
+  status           SplitRuleStatus           @default(DRAFT)
+  createdAt        DateTime                  @default(now())
+  updatedAt        DateTime                  @updatedAt
+  deletedAt        DateTime?
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet      Wallet?      @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  beneficiary Beneficiary? @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status])
+  @@index([userId, priority, createdAt])
+  @@index([userId, deletedAt])
+  @@index([walletId])
+  @@index([beneficiaryId])
+}

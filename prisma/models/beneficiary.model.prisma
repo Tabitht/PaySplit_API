@@ -1,0 +1,46 @@
+enum BeneficiaryCategory {
+  FAMILY
+  PERSONAL
+  RENT
+  UTILITIES
+  EDUCATION
+  BILLS
+  OTHER
+}
+
+enum BeneficiaryVerificationStatus {
+  VERIFIED
+  PENDING
+  FAILED
+}
+
+enum BeneficiaryProvider {
+  PAYSTACK
+}
+
+model Beneficiary {
+  id                     String                        @id @default(cuid())
+  userId                 String
+  name                   String
+  category               BeneficiaryCategory
+  bankName               String
+  bankCode               String
+  accountNumberEncrypted String
+  accountNumberLast4     String
+  accountName            String?
+  narration              String?
+  provider               BeneficiaryProvider
+  verificationStatus     BeneficiaryVerificationStatus @default(PENDING)
+  providerReference      String?
+  createdAt              DateTime                      @default(now())
+  updatedAt              DateTime                      @updatedAt
+  deletedAt              DateTime?
+
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  splitRule SplitRule[]
+
+  @@index([userId])
+  @@index([userId, category])
+  @@index([userId, deletedAt])
+  @@index([bankCode, accountNumberLast4])
+}

@@ -32,8 +32,10 @@ model User {
   //kyc relations
   kycProfile KycProfile?
 
-  //wallet
-  wallets Wallet[]
+  //Financials relations
+  wallets       Wallet[]
+  beneficiaries Beneficiary[]
+  splitRules    SplitRule[]
 
   // Authentication relations
   refreshTokens      RefreshToken[]
