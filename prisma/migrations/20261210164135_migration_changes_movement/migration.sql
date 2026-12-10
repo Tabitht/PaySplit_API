@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "OutboxEmailType" ADD VALUE 'SALARY_ACCOUNT_ASSIGNED';

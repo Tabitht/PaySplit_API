@@ -9,6 +9,7 @@ export interface ISalaryAccountDto {
   bankName: string | null;
   bankSlug: string | null;
   currency: string;
+  availableBalance: string;
   assignedAt: Date | null;
   failureMessage: string | null;
   createdAt: Date;

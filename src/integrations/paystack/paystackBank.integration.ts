@@ -27,18 +27,20 @@ interface IPaystackResponse<T> {
 
 class PaystackBankIntegration implements IBeneficiaryAccountLookup {
   private readonly baseUrl: string;
-  private readonly secretKey: string;
+  private readonly secretKey: string | undefined;
   private readonly requestTimeout = 10_000;
 
   constructor() {
     this.baseUrl = env.PAYSTACK_BASE_URL.replace(/\/+$/, '');
-    const secretKey = env.PAYSTACK_SECRET_KEY;
+    this.secretKey = env.PAYSTACK_SECRET_KEY;
+  }
 
-    if (!secretKey) {
-      throw new AppError('Paystack secret key is not configured.', 500);
+  private getSecretKey(): string {
+    if (!this.secretKey) {
+      throw new AppError('Paystack secret key is not configured.', 503);
     }
 
-    this.secretKey = secretKey;
+    return this.secretKey;
   }
 
   private isRecord(value: unknown): value is Record<string, unknown> {
@@ -71,7 +73,7 @@ class PaystackBankIntegration implements IBeneficiaryAccountLookup {
       response = await fetch(url, {
         method: 'GET',
         headers: {
-          Authorization: `Bearer ${this.secretKey}`,
+          Authorization: `Bearer ${this.getSecretKey()}`,
           Accept: 'application/json',
         },
         signal: AbortSignal.timeout(this.requestTimeout),

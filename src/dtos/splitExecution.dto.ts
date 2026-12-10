@@ -26,6 +26,7 @@ export interface SplitExecutionDto {
   status: 'PENDING' | 'SUCCESSFUL' | 'PARTIALLY_COMPLETED' | 'FAILED';
   salaryAmount: string;
   allocatedAmount: string;
+  pendingAmount: string;
   remainingAmount: string;
   walletAmount: string;
   beneficiaryAmount: string;

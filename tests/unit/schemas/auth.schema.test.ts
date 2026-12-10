@@ -1,10 +1,12 @@
 import {
   changePasswordSchema,
+  countryCodeSchema,
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
   resendVerificationEmailSchema,
   resetPasswordSchema,
+  phoneNumberSchema,
   verifyEmailSchema,
 } from '../../../src/schemas/auth.schema.js';
 
@@ -18,6 +20,7 @@ describe('Authentication schemas', () => {
       lastName: 'Imafidon',
       email: 'tabitha@example.com',
       password: validPassword,
+      confirmPassword: validPassword,
     };
 
     it('should accept valid registration data', () => {
@@ -193,6 +196,7 @@ describe('Authentication schemas', () => {
         registerSchema.safeParse({
           ...validRegistration,
           password: 'Abc123!@',
+          confirmPassword: 'Abc123!@',
         }).success,
       ).toBe(true);
     });
@@ -214,6 +218,7 @@ describe('Authentication schemas', () => {
         registerSchema.safeParse({
           ...validRegistration,
           password,
+          confirmPassword: password,
         }).success,
       ).toBe(true);
     });
@@ -225,6 +230,7 @@ describe('Authentication schemas', () => {
         registerSchema.safeParse({
           ...validRegistration,
           password,
+          confirmPassword: password,
         }).success,
       ).toBe(true);
     });
@@ -271,6 +277,7 @@ describe('Authentication schemas', () => {
       const result = registerSchema.safeParse({
         ...validRegistration,
         password,
+        confirmPassword: password,
       });
 
       expect(result.success).toBe(true);
@@ -279,138 +286,34 @@ describe('Authentication schemas', () => {
         expect(result.data.password).toBe(password);
       }
     });
+  });
 
-    it('should allow countryCode and phoneNumber to be omitted', () => {
-      expect(registerSchema.safeParse(validRegistration).success).toBe(true);
+  describe('countryCodeSchema', () => {
+    it('normalizes valid country codes', () => {
+      expect(countryCodeSchema.parse(' ng ')).toBe('NG');
     });
 
-    it('should normalize countryCode to uppercase', () => {
-      const result = registerSchema.safeParse({
-        ...validRegistration,
-        countryCode: 'ng',
-      });
+    it.each(['NGA', 'N1', ''])('rejects invalid country code %s', (value) => {
+      expect(countryCodeSchema.safeParse(value).success).toBe(false);
+    });
+  });
 
-      expect(result.success).toBe(true);
-
-      if (result.success) {
-        expect(result.data.countryCode).toBe('NG');
-      }
+  describe('phoneNumberSchema', () => {
+    it('trims a valid international phone number', () => {
+      expect(phoneNumberSchema.parse('  +2348012345678  ')).toBe(
+        '+2348012345678',
+      );
     });
 
-    it('should trim countryCode', () => {
-      const result = registerSchema.safeParse({
-        ...validRegistration,
-        countryCode: ' ng ',
-      });
-
-      expect(result.success).toBe(true);
-
-      if (result.success) {
-        expect(result.data.countryCode).toBe('NG');
-      }
-    });
-
-    it('should reject a country code that is not two characters', () => {
-      expect(
-        registerSchema.safeParse({
-          ...validRegistration,
-          countryCode: 'NGA',
-        }).success,
-      ).toBe(false);
-    });
-
-    it('should reject a country code containing numbers', () => {
-      expect(
-        registerSchema.safeParse({
-          ...validRegistration,
-          countryCode: 'N1',
-        }).success,
-      ).toBe(false);
-    });
-
-    it('should accept a valid international phone number', () => {
-      expect(
-        registerSchema.safeParse({
-          ...validRegistration,
-          phoneNumber: '+2348012345678',
-        }).success,
-      ).toBe(true);
-    });
-
-    it('should trim whitespace around a phone number', () => {
-      const result = registerSchema.safeParse({
-        ...validRegistration,
-        phoneNumber: '  +2348012345678  ',
-      });
-
-      expect(result.success).toBe(true);
-
-      if (result.success) {
-        expect(result.data.phoneNumber).toBe('+2348012345678');
-      }
-    });
-
-    it('should reject a phone number without the international prefix', () => {
-      expect(
-        registerSchema.safeParse({
-          ...validRegistration,
-          phoneNumber: '08012345678',
-        }).success,
-      ).toBe(false);
-    });
-
-    it('should reject a phone number beginning with +0', () => {
-      expect(
-        registerSchema.safeParse({
-          ...validRegistration,
-          phoneNumber: '+0123456789',
-        }).success,
-      ).toBe(false);
-    });
-
-    it('should reject a phone number shorter than the E.164 minimum', () => {
-      expect(
-        registerSchema.safeParse({
-          ...validRegistration,
-          phoneNumber: '+1234567',
-        }).success,
-      ).toBe(false);
-    });
-
-    it('should reject a phone number longer than the E.164 maximum', () => {
-      expect(
-        registerSchema.safeParse({
-          ...validRegistration,
-          phoneNumber: `+1${'2'.repeat(15)}`,
-        }).success,
-      ).toBe(false);
-    });
-
-    it('should reject a phone number containing letters', () => {
-      expect(
-        registerSchema.safeParse({
-          ...validRegistration,
-          phoneNumber: '+23480ABC5678',
-        }).success,
-      ).toBe(false);
-    });
-
-    it('should reject an explicitly empty optional country code', () => {
-      expect(
-        registerSchema.safeParse({
-          ...validRegistration,
-          countryCode: '',
-        }).success,
-      ).toBe(false);
-    });
-
-    it('should reject an explicitly empty optional phone number', () => {
-      expect(
-        registerSchema.safeParse({
-          ...validRegistration,
-          phoneNumber: '',
-        }).success,
-      ).toBe(false);
+    it.each([
+      '08012345678',
+      '+0123456789',
+      '+1234567',
+      `+1${'2'.repeat(15)}`,
+      '+23480ABC5678',
+      '',
+    ])('rejects invalid phone number %s', (value) => {
+      expect(phoneNumberSchema.safeParse(value).success).toBe(false);
     });
   });
 

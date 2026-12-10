@@ -161,7 +161,7 @@ describe('AuthService', () => {
       await expect(
         authService.register(registrationData),
       ).rejects.toMatchObject({
-        message: 'An account with this email or phone number already exists.',
+        message: 'An account with this email address already exists.',
         statusCode: 409,
       });
     });
@@ -186,6 +186,7 @@ describe('AuthService', () => {
       const result = await authService.login({ email, password }, metadata);
 
       expect(result.user.id).toBe(userId);
+      expect(result.user).not.toHaveProperty('passwordHash');
       expect(result.accessToken).toBeTruthy();
       expect(result.refreshToken).toBeTruthy();
       expect(result.refreshTokenExpiresAt.getTime()).toBeGreaterThan(

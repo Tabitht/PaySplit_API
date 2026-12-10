@@ -20,8 +20,7 @@ class PaystackWebhookIntegration {
     }
 
     return (
-      received.length === expected.length &&
-      timingSafeEqual(received, expected)
+      received.length === expected.length && timingSafeEqual(received, expected)
     );
   }
 }

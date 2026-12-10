@@ -26,12 +26,6 @@ const isTrustedOrigin = (origin: string): boolean => {
   }
 };
 
-/**
- * Issues a signed CSRF token.
- *
- * Mount this on a GET endpoint before the frontend performs
- * cookie-authenticated state-changing operations.
- */
 export const issueCsrfToken: RequestHandler = (_req, res, next): void => {
   try {
     const csrfToken = generateCsrfToken();
@@ -49,15 +43,12 @@ export const issueCsrfToken: RequestHandler = (_req, res, next): void => {
   }
 };
 
-/**
- * Protects endpoints that authenticate using cookies.
- *
- * Requires:
- * - A trusted Origin or Referer.
- * - A valid signed CSRF cookie.
- * - An identical CSRF token in the request header.
- */
 const csrfProtection: RequestHandler = (req, _res, next): void => {
+  // CSRF protection is bypassed only in local development.
+  if (env.NODE_ENV === 'development') {
+    return next();
+  }
+
   const origin = req.get('origin');
   const referer = req.get('referer');
 

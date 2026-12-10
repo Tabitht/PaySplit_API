@@ -51,7 +51,13 @@ const envSchema = z
 
     PAYSTACK_SECRET_KEY: z.preprocess(
       (value) => (value === '' ? undefined : value),
-      z.string().optional(),
+      z
+        .string()
+        .startsWith(
+          'sk_test_',
+          'Only Paystack test-mode secret keys are allowed.',
+        )
+        .optional(),
     ),
 
     SALARY_ACCOUNT_ENCRYPTION_KEY: z.preprocess(

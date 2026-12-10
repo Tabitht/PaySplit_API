@@ -13,6 +13,9 @@ const healthRouter: Router = Router();
  *   get:
  *     summary: Check application liveness
  *     description: Confirms that the PaySplit API process is running.
+ *     servers:
+ *       - url: /
+ *         description: Health endpoints are mounted outside the API prefix.
  *     tags:
  *       - Health
  *     responses:
@@ -38,6 +41,9 @@ healthRouter.get('/live', livenessCheck);
  *   get:
  *     summary: Check application readiness
  *     description: Checks whether the API can communicate with PostgreSQL.
+ *     servers:
+ *       - url: /
+ *         description: Health endpoints are mounted outside the API prefix.
  *     tags:
  *       - Health
  *     responses:

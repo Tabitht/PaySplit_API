@@ -26,6 +26,7 @@ import splitRuleRoutes from './routes/splitRule.route.js';
 import splitExecutionRoutes from './routes/splitExecution.route.js';
 import salaryAccountRouter from './routes/salaryAccount.route.js';
 import paystackRoutes from './routes/paystack.route.js';
+import beneficiaryTransferRoutes from './routes/beneficiaryTransfer.route.js';
 
 const app: express.Application = express();
 
@@ -33,7 +34,6 @@ const app: express.Application = express();
 app.use(
   `${env.API_PREFIX}/paystack`,
   express.raw({ type: 'application/json', limit: '10kb' }),
-  paystackRoutes,
 );
 
 // HTTP request logging
@@ -81,6 +81,8 @@ app.use(`${env.API_PREFIX}/beneficiaries`, beneficiaryRoutes);
 app.use(`${env.API_PREFIX}/split-rules`, splitRuleRoutes);
 app.use(`${env.API_PREFIX}/split-executions`, splitExecutionRoutes);
 app.use(env.API_PREFIX, salaryAccountRouter);
+app.use(`${env.API_PREFIX}/paystack`, paystackRoutes);
+app.use(`${env.API_PREFIX}/beneficiary-transfers`, beneficiaryTransferRoutes);
 
 // Handle unknown routes
 app.use(notFoundHandler);

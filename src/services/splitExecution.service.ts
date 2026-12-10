@@ -11,15 +11,14 @@ import type { SplitExecutionDto } from '../dtos/splitExecution.dto.js';
 class SplitExecutionService implements ISplitExecutionService {
   constructor(private readonly repository: ISplitExecutionRepository) {}
 
-  private mapExecution(
-    execution: ISplitExecutionRecord,
-  ): SplitExecutionDto {
+  private mapExecution(execution: ISplitExecutionRecord): SplitExecutionDto {
     return {
       id: execution.id,
       type: execution.type,
       status: execution.status,
       salaryAmount: execution.salaryAmount.toString(),
       allocatedAmount: execution.allocatedAmount.toString(),
+      pendingAmount: execution.pendingAmount.toString(),
       remainingAmount: execution.remainingAmount.toString(),
       walletAmount: execution.walletAmount.toString(),
       beneficiaryAmount: execution.beneficiaryAmount.toString(),
@@ -47,22 +46,13 @@ class SplitExecutionService implements ISplitExecutionService {
     return this.mapExecution(await this.repository.previewRunNow(userId));
   }
 
-  async runNow(userId: string): Promise<SplitExecutionDto> {
-    try {
-      return this.mapExecution(await this.repository.runNow(userId));
-    } catch (error) {
-      if (
-        error instanceof Error &&
-        error.message.includes('salary account balance')
-      ) {
-        throw new AppError(
-          'No eligible confirmed salary funds are available for a split.',
-          422,
-        );
-      }
-
-      throw error;
-    }
+  async runNow(
+    userId: string,
+    idempotencyKey: string,
+  ): Promise<SplitExecutionDto> {
+    return this.mapExecution(
+      await this.repository.runNow(userId, idempotencyKey),
+    );
   }
 
   async getExecutions(userId: string): Promise<SplitExecutionDto[]> {

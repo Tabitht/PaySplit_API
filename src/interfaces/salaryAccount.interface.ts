@@ -26,6 +26,7 @@ export interface ISalaryAccountRecord {
   bankName: string | null;
   bankSlug: string | null;
   currency: string;
+  availableBalance: bigint;
   failureCode: string | null;
   failureMessage: string | null;
   assignedAt: Date | null;

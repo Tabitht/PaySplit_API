@@ -151,6 +151,7 @@ class SalaryAccountService implements ISalaryAccountService {
       bankName: account.bankName,
       bankSlug: account.bankSlug,
       currency: account.currency,
+      availableBalance: account.availableBalance.toString(),
       assignedAt: account.assignedAt,
       failureMessage: account.failureMessage,
       createdAt: account.createdAt,

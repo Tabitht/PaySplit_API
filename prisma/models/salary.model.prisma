@@ -28,6 +28,8 @@ enum PaystackWebhookEventStatus {
 enum SalaryLedgerEntryType {
   SALARY_CREDIT
   SPLIT_DEBIT
+  SPLIT_RESERVATION
+  SPLIT_SETTLEMENT
   SPLIT_REFUND
 }
 

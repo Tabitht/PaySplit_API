@@ -21,7 +21,7 @@ const createKycRouter = ({
 
   /**
    * @openapi
-   * /api/v1/kyc:
+   * /kyc:
    *   get:
    *     summary: Get the authenticated user's KYC profile
    *     description: Retrieves the user's KYC status, submitted identity type, masked identity number, and verification history.
@@ -41,7 +41,7 @@ const createKycRouter = ({
 
   /**
    * @openapi
-   * /api/v1/kyc/identity:
+   * /kyc/identity:
    *   post:
    *     summary: Submit BVN or NIN for identity verification
    *     description: Submits a Nigerian user's BVN or NIN to the configured identity verification provider. The user's email must be verified and their country and phone number must be completed before submission. A successful identity lookup does not automatically approve KYC.

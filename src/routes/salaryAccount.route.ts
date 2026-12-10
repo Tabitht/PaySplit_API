@@ -15,7 +15,7 @@ const salaryAccountRouter: Router = Router();
 
 /**
  * @openapi
- * /api/v1/salary-account:
+ * /salary-account:
  *   get:
  *     summary: Get the authenticated user's salary account
  *     tags: [Salary Account]
@@ -35,7 +35,7 @@ salaryAccountRouter.get(
 
 /**
  * @openapi
- * /api/v1/salary-account:
+ * /salary-account:
  *   post:
  *     summary: Initialize salary account provisioning
  *     description: Creates a Paystack customer profile for the authenticated user. The user must complete onboarding before provisioning.
@@ -59,7 +59,7 @@ salaryAccountRouter.post(
 
 /**
  * @openapi
- * /api/v1/salary-account/identification:
+ * /salary-account/identification:
  *   post:
  *     summary: Submit Paystack customer identification
  *     description: Submits the user's BVN and personal bank account details to Paystack for dedicated virtual account eligibility validation. Explicit consent is required.
@@ -114,7 +114,7 @@ salaryAccountRouter.post(
 
 /**
  * @openapi
- * /api/v1/salary-settings:
+ * /salary-settings:
  *   get:
  *     summary: Get expected salary settings
  *     description: Retrieves the user's expected monthly salary day, timezone and next estimated salary date. The estimated date does not trigger a salary split.
@@ -135,7 +135,7 @@ salaryAccountRouter.get(
 
 /**
  * @openapi
- * /api/v1/salary-settings:
+ * /salary-settings:
  *   patch:
  *     summary: Update expected salary settings
  *     description: Sets or clears the expected monthly salary day and optionally updates the user's timezone.

@@ -141,6 +141,21 @@ class AuthService {
     };
   }
 
+  private toAuthenticatedUser(user: IAuthUserRecord): IAuthenticatedUser {
+    return {
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+      countryCode: user.countryCode,
+      phoneNumber: user.phoneNumber,
+      avatarUrl: user.avatarUrl,
+      emailVerifiedAt: user.emailVerifiedAt,
+    };
+  }
+
   /**
    * Registers a user and queues an email verification message.
    *
@@ -250,7 +265,11 @@ class AuthService {
         throw new AppError('Your account is currently suspended.', 403);
       }
 
-      const session = await this.createSession(user, randomUUID(), metadata);
+      const session = await this.createSession(
+        this.toAuthenticatedUser(user),
+        randomUUID(),
+        metadata,
+      );
 
       this.logger.info(
         {
@@ -561,7 +580,7 @@ class AuthService {
       );
 
       return {
-        user,
+        user: this.toAuthenticatedUser(user),
         accessToken,
         refreshToken: replacementRawToken,
         refreshTokenExpiresAt: replacementToken.expiresAt,

@@ -17,7 +17,7 @@ const router: Router = Router();
 
 /**
  * @swagger
- * /api/v1/profile:
+ * /profile:
  *   get:
  *     summary: Get authenticated user's profile
  *     description: Retrieves the authenticated user's profile and onboarding completion status.
@@ -36,7 +36,7 @@ router.get('/', authenticate, userController.getProfile.bind(userController));
 
 /**
  * @swagger
- * /api/v1/profile:
+ * /profile:
  *   patch:
  *     summary: Complete or update user profile
  *     description: Saves the user's country and phone number. Email verification is required.

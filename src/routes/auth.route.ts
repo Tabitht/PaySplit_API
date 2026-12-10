@@ -30,7 +30,7 @@ const router: Router = Router();
 
 /**
  * @openapi
- * /api/v1/auth/csrf:
+ * /auth/csrf:
  *   get:
  *     summary: Get a CSRF token
  *     description: Issues a signed CSRF token cookie and returns its value for use in the x-csrf-token header.
@@ -60,7 +60,7 @@ router.get('/csrf', issueCsrfToken);
 
 /**
  * @openapi
- * /api/v1/auth/register:
+ * /auth/register:
  *   post:
  *     summary: Register a new user
  *     tags:
@@ -96,7 +96,7 @@ router.post(
 
 /**
  * @openapi
- * /api/v1/auth/login:
+ * /auth/login:
  *   post:
  *     summary: Log in
  *     description: Authenticates a user, returns an access token and sets the refresh token as an HttpOnly cookie. Requires a valid CSRF token.
@@ -144,7 +144,7 @@ router.post(
 
 /**
  * @openapi
- * /api/v1/auth/verify-email:
+ * /auth/verify-email:
  *   post:
  *     summary: Verify email address
  *     tags:
@@ -178,7 +178,7 @@ router.post(
 
 /**
  * @openapi
- * /api/v1/auth/resend-verification:
+ * /auth/resend-verification:
  *   post:
  *     summary: Resend email verification
  *     description: Requests another verification email without revealing whether an account exists.
@@ -213,7 +213,7 @@ router.post(
 
 /**
  * @openapi
- * /api/v1/auth/forgot-password:
+ * /auth/forgot-password:
  *   post:
  *     summary: Request password reset
  *     description: Requests a password reset email without revealing whether the email belongs to an account.
@@ -248,7 +248,7 @@ router.post(
 
 /**
  * @openapi
- * /api/v1/auth/reset-password:
+ * /auth/reset-password:
  *   post:
  *     summary: Reset password
  *     tags:
@@ -282,7 +282,7 @@ router.post(
 
 /**
  * @openapi
- * /api/v1/auth/refresh:
+ * /auth/refresh:
  *   post:
  *     summary: Refresh access token
  *     description: Rotates the refresh token and issues a new access token. Requires the refresh cookie and CSRF protection.
@@ -322,7 +322,7 @@ router.post(
 
 /**
  * @openapi
- * /api/v1/auth/logout:
+ * /auth/logout:
  *   post:
  *     summary: Log out
  *     description: Revokes the refresh token and clears its cookie. Requires CSRF protection.
@@ -354,7 +354,7 @@ router.post(
 
 /**
  * @openapi
- * /api/v1/auth/change-password:
+ * /auth/change-password:
  *   post:
  *     summary: Change authenticated user's password
  *     description: Changes the current password and revokes all existing refresh sessions.

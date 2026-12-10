@@ -28,6 +28,7 @@ export interface ISplitExecutionRecord {
   status: 'PENDING' | 'SUCCESSFUL' | 'PARTIALLY_COMPLETED' | 'FAILED';
   salaryAmount: bigint;
   allocatedAmount: bigint;
+  pendingAmount: bigint;
   remainingAmount: bigint;
   walletAmount: bigint;
   beneficiaryAmount: bigint;
@@ -37,7 +38,10 @@ export interface ISplitExecutionRecord {
 
 export interface ISplitExecutionRepository {
   previewRunNow(userId: string): Promise<ISplitExecutionRecord>;
-  runNow(userId: string): Promise<ISplitExecutionRecord>;
+  runNow(
+    userId: string,
+    idempotencyKey: string,
+  ): Promise<ISplitExecutionRecord>;
   findExecutionsByUserId(userId: string): Promise<ISplitExecutionRecord[]>;
   findExecutionById(
     userId: string,
@@ -52,7 +56,10 @@ export interface ISplitExecutionRepository {
 
 export interface ISplitExecutionService {
   previewRunNow(userId: string): Promise<SplitExecutionDto>;
-  runNow(userId: string): Promise<SplitExecutionDto>;
+  runNow(
+    userId: string,
+    idempotencyKey: string,
+  ): Promise<SplitExecutionDto>;
   getExecutions(userId: string): Promise<SplitExecutionDto[]>;
   getExecutionById(
     userId: string,

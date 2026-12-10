@@ -142,7 +142,10 @@ class PaystackTransferIntegration {
     reason: string;
   }): Promise<PaystackTransferResult> {
     if (input.amount > BigInt(Number.MAX_SAFE_INTEGER)) {
-      throw new AppError('Transfer amount exceeds Paystack’s supported limit.', 422);
+      throw new AppError(
+        'Transfer amount exceeds Paystack’s supported limit.',
+        422,
+      );
     }
 
     const payload = await this.request('/transfer', 'POST', {
@@ -179,6 +182,30 @@ class PaystackTransferIntegration {
       throw new AppError(
         'The transfer provider returned incomplete verification details.',
         502,
+      );
+    }
+
+    return {
+      reference: parsed.data.data.reference,
+      transferCode: parsed.data.data.transfer_code ?? null,
+      status: parsed.data.data.status,
+    };
+  }
+
+  async finalizeTransfer(input: {
+    transferCode: string;
+    otp: string;
+  }): Promise<PaystackTransferResult> {
+    const payload = await this.request('/transfer/finalize', 'POST', {
+      transfer_code: input.transferCode,
+      otp: input.otp,
+    });
+
+    const parsed = transferResponseSchema.safeParse(payload);
+    if (!parsed.success) {
+      throw new PaystackTransferError(
+        'The transfer provider returned an invalid finalization response.',
+        true,
       );
     }
 

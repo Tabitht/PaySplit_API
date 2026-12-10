@@ -43,7 +43,7 @@ model SalaryPayment {
   confirmedAt       DateTime?
 
   salaryAccount   SalaryAccount    @relation(fields: [salaryAccountId], references: [id], onDelete: Restrict)
-  splitExecutions SplitExecution[]
+  splitExecution SplitExecution?
 
   @@index([salaryAccountId, receivedAt])
   @@index([status, receivedAt])
@@ -53,12 +53,13 @@ model SplitExecution {
   id                String               @id @default(cuid())
   userId            String
   salaryAccountId   String?
-  salaryPaymentId   String?
+  salaryPaymentId   String?              @unique
   idempotencyKey    String?              @unique
   type              SplitExecutionType
   status            SplitExecutionStatus
   salaryAmount      BigInt
   allocatedAmount   BigInt               @default(0)
+  pendingAmount     BigInt               @default(0)
   remainingAmount   BigInt               @default(0)
   walletAmount      BigInt               @default(0)
   beneficiaryAmount BigInt               @default(0)

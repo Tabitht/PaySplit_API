@@ -14,9 +14,7 @@ const transactionSchema = z.object({
   }),
 });
 
-export type PaystackVerifiedTransaction = z.infer<
-  typeof transactionSchema
->;
+export type PaystackVerifiedTransaction = z.infer<typeof transactionSchema>;
 
 class PaystackPaymentsIntegration {
   async verifyTransaction(

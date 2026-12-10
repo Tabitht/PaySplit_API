@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 
 import type { ISplitExecutionService } from '../interfaces/splitExecution.interface.js';
+import { AppError } from '../utils/appError.util.js';
 
 class SplitExecutionController {
   constructor(private readonly service: ISplitExecutionService) {}
@@ -15,7 +16,25 @@ class SplitExecutionController {
   }
 
   async runNow(req: Request, res: Response): Promise<void> {
-    const execution = await this.service.runNow(req.auth!.id);
+    if (req.body?.confirm !== true) {
+      throw new AppError(
+        'Review the split preview and explicitly confirm before execution.',
+        400,
+      );
+    }
+
+    const idempotencyKey = req.header('idempotency-key')?.trim();
+    if (!idempotencyKey || idempotencyKey.length > 100) {
+      throw new AppError(
+        'A valid Idempotency-Key header is required for Run Now.',
+        400,
+      );
+    }
+
+    const execution = await this.service.runNow(
+      req.auth!.id,
+      idempotencyKey,
+    );
     res.status(201).json({
       success: true,
       message: 'Manual split executed.',

@@ -95,6 +95,7 @@ describe('Authentication API integration tests', () => {
         lastName: 'User',
         email,
         password: TEST_PASSWORD,
+        confirmPassword: TEST_PASSWORD,
         countryCode: 'NG',
       });
 
@@ -130,6 +131,7 @@ describe('Authentication API integration tests', () => {
       lastName: 'User',
       email,
       password: TEST_PASSWORD,
+      confirmPassword: TEST_PASSWORD,
       countryCode: 'NG',
     });
 
@@ -217,11 +219,10 @@ describe('Authentication API integration tests', () => {
     expect(loginResponse.status).toBe(200);
     expect(loginResponse.body.success).toBe(true);
     expect(loginResponse.body.data.user.email).toBe(email);
+    expect(loginResponse.body.data.user).not.toHaveProperty('passwordHash');
     expect(typeof loginResponse.body.data.accessToken).toBe('string');
 
     expect(loginResponse.headers['set-cookie']).toBeDefined();
-
-    const accessToken = loginResponse.body.data.accessToken as string;
 
     // 11. Refresh the session.
     const refreshResponse = await client
@@ -236,6 +237,7 @@ describe('Authentication API integration tests', () => {
     });
 
     expect(typeof refreshResponse.body.data.accessToken).toBe('string');
+    expect(refreshResponse.body.data.user).not.toHaveProperty('passwordHash');
     expect(refreshResponse.headers['set-cookie']).toBeDefined();
 
     // Confirm that the original refresh token was rotated.
