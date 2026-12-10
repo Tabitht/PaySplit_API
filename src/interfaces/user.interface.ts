@@ -1,6 +1,7 @@
-import type { KycStatus } from '../generated/prisma/client.js';
-
-import type { UserProfileDto, UpdateUserProfileDto } from '../dtos/user.dto.js';
+import type {
+  KycLivenessStatus,
+  KycStatus,
+} from '../generated/prisma/client.js';
 
 export interface IUserProfileRecord {
   id: string;
@@ -11,6 +12,7 @@ export interface IUserProfileRecord {
   phoneNumber: string | null;
   emailVerifiedAt: Date | null;
   kycStatus: KycStatus | null;
+  kycLivenessStatus: KycLivenessStatus | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,15 +25,24 @@ export interface IUpdateUserProfile {
 
 export interface IUserProfileRepository {
   findProfileByUserId(userId: string): Promise<IUserProfileRecord | null>;
-
   updateProfile(data: IUpdateUserProfile): Promise<IUserProfileRecord>;
 }
 
-export interface IUserProfileService {
-  getProfile(userId: string): Promise<UserProfileDto>;
+export interface IOnboardingStatus {
+  onboardingCompleted: boolean;
+  outstandingRequirements: string[];
+}
 
+export interface IOnboardingService {
+  getOnboardingStatus(userId: string): Promise<IOnboardingStatus>;
+}
+
+export interface IUserProfileService {
+  getProfile(
+    userId: string,
+  ): Promise<import('../dtos/user.dto.js').UserProfileDto>;
   updateProfile(
     userId: string,
-    data: UpdateUserProfileDto,
-  ): Promise<UserProfileDto>;
+    data: import('../dtos/user.dto.js').UpdateUserProfileDto,
+  ): Promise<import('../dtos/user.dto.js').UserProfileDto>;
 }

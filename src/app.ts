@@ -20,6 +20,7 @@ import { errorHandler } from './middleware/errorHandler.middleware.js';
 import authRoutes from './routes/auth.route.js';
 import kycRoutes from './routes/kyc.route.js';
 import userRoutes from './routes/user.route.js';
+import walletRoutes from './routes/wallet.route.js';
 
 const app: express.Application = express();
 
@@ -63,6 +64,7 @@ app.use(env.API_PREFIX, globalApiRateLimiter);
 app.use(`${env.API_PREFIX}/auth`, authRoutes);
 app.use(`${env.API_PREFIX}/kyc`, kycRoutes);
 app.use(`${env.API_PREFIX}/profile`, userRoutes);
+app.use(`${env.API_PREFIX}/wallets`, walletRoutes);
 
 // Handle unknown routes
 app.use(notFoundHandler);

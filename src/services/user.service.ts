@@ -9,6 +9,7 @@ import type {
 import type { UpdateUserProfileDto, UserProfileDto } from '../dtos/user.dto.js';
 
 import { AppError } from '../utils/appError.util.js';
+import getOnboardingStatus from '../utils/onboarding.util.js';
 
 class UserService implements IUserProfileService {
   constructor(
@@ -17,6 +18,8 @@ class UserService implements IUserProfileService {
   ) {}
 
   private toProfileDto(user: IUserProfileRecord): UserProfileDto {
+    const onboarding = getOnboardingStatus(user);
+
     return {
       id: user.id,
       firstName: user.firstName,
@@ -25,7 +28,8 @@ class UserService implements IUserProfileService {
       countryCode: user.countryCode,
       phoneNumber: user.phoneNumber,
       emailVerifiedAt: user.emailVerifiedAt,
-      onboardingCompleted: Boolean(user.countryCode && user.phoneNumber),
+      onboardingCompleted: onboarding.onboardingCompleted,
+      outstandingRequirements: onboarding.outstandingRequirements,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };

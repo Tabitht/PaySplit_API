@@ -1,4 +1,3 @@
-
 enum KycStatus {
   NOT_STARTED
   IN_PROGRESS
@@ -26,42 +25,42 @@ enum KycLivenessStatus {
 }
 
 model KycProfile {
-  id                    String             @id @default(cuid())
-  userId                String             @unique
-  identityType          KycIdentityType?
-  status                KycStatus          @default(NOT_STARTED)
-  provider              KycProvider?
-  providerReference     String?
+  id                   String            @id @default(cuid())
+  userId               String            @unique
+  identityType         KycIdentityType?
+  status               KycStatus         @default(NOT_STARTED)
+  provider             KycProvider?
+  providerReference    String?
   maskedIdentityNumber String?
-  livenessStatus        KycLivenessStatus  @default(NOT_REQUIRED)
-  rejectionReason       String?
-  submittedAt           DateTime?
-  reviewedAt            DateTime?
-  approvedAt            DateTime?
-  createdAt             DateTime           @default(now())
-  updatedAt             DateTime           @updatedAt
+  livenessStatus       KycLivenessStatus @default(NOT_REQUIRED)
+  rejectionReason      String?
+  submittedAt          DateTime?
+  reviewedAt           DateTime?
+  approvedAt           DateTime?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
 
-  user                  User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  verificationAttempts  KycVerificationAttempt[]
+  user                 User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verificationAttempts KycVerificationAttempt[]
 
   @@index([status])
   @@index([providerReference])
 }
 
 model KycVerificationAttempt {
-  id                    String             @id @default(cuid())
-  kycProfileId          String
-  identityType          KycIdentityType
-  provider              KycProvider
-  status                KycStatus
-  providerReference     String?
-  providerResponseCode  String?
-  failureReason         String?
-  livenessStatus        KycLivenessStatus  @default(NOT_REQUIRED)
-  createdAt             DateTime           @default(now())
-  updatedAt             DateTime           @updatedAt
+  id                   String            @id @default(cuid())
+  kycProfileId         String
+  identityType         KycIdentityType
+  provider             KycProvider
+  status               KycStatus
+  providerReference    String?
+  providerResponseCode String?
+  failureReason        String?
+  livenessStatus       KycLivenessStatus @default(NOT_REQUIRED)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
 
-  kycProfile            KycProfile         @relation(fields: [kycProfileId], references: [id], onDelete: Cascade)
+  kycProfile KycProfile @relation(fields: [kycProfileId], references: [id], onDelete: Cascade)
 
   @@index([kycProfileId, createdAt])
   @@index([providerReference])

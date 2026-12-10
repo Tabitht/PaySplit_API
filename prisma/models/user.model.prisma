@@ -1,4 +1,3 @@
-
 enum UserRole {
   USER
   ADMIN
@@ -10,10 +9,10 @@ enum UserStatus {
 }
 
 model User {
-  id           String     @id @default(cuid())
+  id           String @id @default(cuid())
   firstName    String
   lastName     String
-  email        String     @unique
+  email        String @unique
   passwordHash String
 
   role   UserRole   @default(USER)
@@ -22,7 +21,7 @@ model User {
   countryCode String? // ISO 3166-1 alpha-2, e.g. NG
   phoneNumber String? @unique // Store in E.164 format
 
-  avatarUrl      String?
+  avatarUrl       String?
   emailVerifiedAt DateTime?
 
   deletedAt DateTime?
@@ -32,6 +31,9 @@ model User {
 
   //kyc relations
   kycProfile KycProfile?
+
+  //wallet
+  wallets Wallet[]
 
   // Authentication relations
   refreshTokens      RefreshToken[]

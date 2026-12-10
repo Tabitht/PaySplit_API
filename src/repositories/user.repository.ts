@@ -19,7 +19,10 @@ class UserRepository implements IUserProfileRepository {
     emailVerifiedAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
-    kycProfile: { status: IUserProfileRecord['kycStatus'] } | null;
+    kycProfile: {
+      status: IUserProfileRecord['kycStatus'] & {};
+      livenessStatus: NonNullable<IUserProfileRecord['kycLivenessStatus']>;
+    } | null;
   }): IUserProfileRecord {
     return {
       id: user.id,
@@ -30,6 +33,7 @@ class UserRepository implements IUserProfileRepository {
       phoneNumber: user.phoneNumber,
       emailVerifiedAt: user.emailVerifiedAt,
       kycStatus: user.kycProfile?.status ?? null,
+      kycLivenessStatus: user.kycProfile?.livenessStatus ?? null,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };
@@ -47,6 +51,7 @@ class UserRepository implements IUserProfileRepository {
         kycProfile: {
           select: {
             status: true,
+            livenessStatus: true,
           },
         },
       },
@@ -72,6 +77,7 @@ class UserRepository implements IUserProfileRepository {
         kycProfile: {
           select: {
             status: true,
+            livenessStatus: true,
           },
         },
       },

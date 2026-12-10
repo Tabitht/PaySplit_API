@@ -1,17 +1,14 @@
-import { z } from 'zod';
-import { updateUserProfileSchema } from '../schemas/user.schema.js';
+import type { IUserProfileRecord } from '../interfaces/user.interface.js';
 
-export type UpdateUserProfileDto = z.infer<typeof updateUserProfileSchema>;
+export type UpdateUserProfileDto = {
+  countryCode: string;
+  phoneNumber: string;
+};
 
-export interface UserProfileDto {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  countryCode: string | null;
-  phoneNumber: string | null;
-  emailVerifiedAt: Date | null;
+export interface UserProfileDto extends Omit<
+  IUserProfileRecord,
+  'kycStatus' | 'kycLivenessStatus'
+> {
   onboardingCompleted: boolean;
-  createdAt: Date;
-  updatedAt: Date;
+  outstandingRequirements: string[];
 }

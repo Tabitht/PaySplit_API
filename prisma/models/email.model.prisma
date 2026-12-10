@@ -1,4 +1,3 @@
-
 model OutboxEmail {
   id               String            @id @default(cuid())
   deduplicationKey String            @unique

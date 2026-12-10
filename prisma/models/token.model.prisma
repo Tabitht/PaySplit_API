@@ -1,13 +1,13 @@
 model RefreshToken {
-  id            String   @id @default(cuid())
-  hashedToken   String   @unique
+  id          String @id @default(cuid())
+  hashedToken String @unique
 
   userId        String
   tokenFamilyId String
 
-  issuedAt   DateTime @default(now())
-  expiresAt  DateTime
-  revokedAt  DateTime?
+  issuedAt  DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
 
   replacedBy String?
 
@@ -20,10 +20,9 @@ model RefreshToken {
   @@index([tokenFamilyId, revokedAt])
 }
 
-
 model ResetToken {
-  id          String   @id @default(cuid())
-  hashedToken String   @unique
+  id          String @id @default(cuid())
+  hashedToken String @unique
 
   userId    String
   expiresAt DateTime
@@ -36,10 +35,9 @@ model ResetToken {
   @@index([userId, expiresAt])
 }
 
-
 model VerificationToken {
-  id          String   @id @default(cuid())
-  hashedToken String   @unique
+  id          String @id @default(cuid())
+  hashedToken String @unique
 
   userId    String
   expiresAt DateTime
