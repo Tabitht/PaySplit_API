@@ -1,5 +1,5 @@
 import express from 'express';
-import helmet from 'helmet';
+import { createRequire } from 'node:module';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import pinoHttp from 'pino-http';
@@ -28,6 +28,9 @@ import salaryAccountRouter from './routes/salaryAccount.route.js';
 import paystackRoutes from './routes/paystack.route.js';
 import monnifyRoutes from './routes/monnify.route.js';
 import beneficiaryTransferRoutes from './routes/beneficiaryTransfer.route.js';
+
+const require = createRequire(import.meta.url);
+const helmet = require('helmet') as typeof import('helmet').default;
 
 const app: express.Application = express();
 
