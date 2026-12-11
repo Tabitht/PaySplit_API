@@ -1,10 +1,9 @@
 import express from 'express';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import pinoHttp from 'pino-http';
-
+import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { swaggerSpec } from './config/swagger.js';
@@ -33,7 +32,6 @@ const require = createRequire(import.meta.url);
 const helmet = require('helmet') as typeof import('helmet').default;
 
 const app: express.Application = express();
-const publicDirectory = fileURLToPath(new URL('../public/', import.meta.url));
 
 // Paystack must verify the exact raw JSON body.
 app.use(
@@ -74,34 +72,8 @@ app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 // Cookie parsing
 app.use(cookieParser());
 
-// Public assets are served by Vercel's CDN and by Express in local/Render environments.
-app.use(express.static(publicDirectory));
-
 // API documentation
-app.get(['/api-docs', '/api-docs/'], (_request, response) => {
-  response.type('html').send(`
-    <!DOCTYPE html>
-    <html lang="en">
-      <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>PaySplit API Documentation</title>
-        <link rel="icon" type="image/png" href="/swagger-ui/favicon-32x32.png" />
-        <link rel="stylesheet" href="/swagger-ui/swagger-ui.css" />
-        <script defer src="/swagger-ui/swagger-ui-bundle.js"></script>
-        <script defer src="/swagger-ui/swagger-ui-standalone-preset.js"></script>
-        <script defer src="/swagger-ui/swagger-initializer.js"></script>
-      </head>
-      <body>
-        <div id="swagger-ui"></div>
-      </body>
-    </html>
-  `);
-});
-
-app.get('/api-docs.json', (_request, response) => {
-  response.json(swaggerSpec);
-});
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Health endpoints
 app.use('/health', healthRouter);
