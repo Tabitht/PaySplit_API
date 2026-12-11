@@ -36,7 +36,10 @@ const envSchema = z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
 
-    SWAGGER_URL: z.string().optional(),
+    SWAGGER_URL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().url().optional(),
+    ),
 
     RESEND_API_KEY: z.string().optional(),
 

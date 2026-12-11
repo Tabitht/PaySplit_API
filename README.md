@@ -228,6 +228,7 @@ API_PREFIX=/api/v1
 
 APP_URL=http://localhost:5000
 CLIENT_URL=http://localhost:3000
+SWAGGER_URL=http://localhost:5000
 
 DATABASE_URL=YOUR DATABASE URL
 

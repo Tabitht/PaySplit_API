@@ -2,6 +2,12 @@ import swaggerJsdoc from 'swagger-jsdoc';
 
 import { env } from './env.js';
 
+const swaggerOrigin = (
+  env.SWAGGER_URL ?? `http://localhost:${env.PORT}`
+).replace(/\/+$/, '');
+
+const apiPrefix = env.API_PREFIX.replace(/\/+$/, '');
+
 const swaggerOptions: swaggerJsdoc.Options = {
   definition: {
     openapi: '3.0.3',
@@ -15,8 +21,11 @@ const swaggerOptions: swaggerJsdoc.Options = {
 
     servers: [
       {
-        url: `${env.SWAGGER_URL}${env.API_PREFIX}`,
-        description: 'Local development API server',
+        url: `${swaggerOrigin}${apiPrefix}`,
+        description:
+          env.NODE_ENV === 'production'
+            ? 'Production API server'
+            : 'Local development API server',
       },
     ],
 
