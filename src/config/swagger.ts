@@ -1,4 +1,6 @@
 import swaggerJsdoc from 'swagger-jsdoc';
+import { fileURLToPath } from 'node:url';
+import { posix } from 'node:path';
 
 import { env } from './env.js';
 
@@ -7,6 +9,16 @@ const swaggerOrigin = (
 ).replace(/\/+$/, '');
 
 const apiPrefix = env.API_PREFIX.replace(/\/+$/, '');
+
+const projectRoot = fileURLToPath(new URL('../../', import.meta.url)).replace(
+  /\\/g,
+  '/',
+);
+const routeAnnotationsDirectory =
+  env.NODE_ENV === 'production'
+    ? posix.join(projectRoot, 'dist', 'routes')
+    : posix.join(projectRoot, 'src', 'routes');
+const routeAnnotationsExtension = env.NODE_ENV === 'production' ? 'js' : 'ts';
 
 const swaggerOptions: swaggerJsdoc.Options = {
   definition: {
@@ -282,7 +294,13 @@ const swaggerOptions: swaggerJsdoc.Options = {
     },
   },
 
-  apis: ['./src/routes/**/*.ts', './dist/routes/**/*.js'],
+  apis: [
+    posix.join(
+      routeAnnotationsDirectory,
+      '**',
+      `*.${routeAnnotationsExtension}`,
+    ),
+  ],
 };
 
 export const swaggerSpec = swaggerJsdoc(swaggerOptions);
