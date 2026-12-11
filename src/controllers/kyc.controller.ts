@@ -63,6 +63,48 @@ class KycController {
       next(error);
     }
   };
+
+  submitLiveness = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const userId = req.auth?.id;
+
+      if (!userId) {
+        throw new AppError('Authentication is required.', 401);
+      }
+
+      const contentType = req.header('content-type')?.split(';')[0]?.trim();
+      const supportedContentTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+      if (!contentType || !supportedContentTypes.includes(contentType)) {
+        throw new AppError(
+          'Submit the selfie as a JPEG, PNG, or WebP image.',
+          415,
+        );
+      }
+
+      if (!Buffer.isBuffer(req.body) || req.body.byteLength === 0) {
+        throw new AppError('A selfie image is required.', 400);
+      }
+
+      const result = await this.kycService.submitLiveness({
+        userId,
+        photo: req.body,
+        contentType,
+      });
+
+      res.status(200).json({
+        success: true,
+        message: result.message,
+        data: result,
+      });
+    } catch (error: unknown) {
+      next(error);
+    }
+  };
 }
 
 export default KycController;

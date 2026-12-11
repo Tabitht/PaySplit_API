@@ -2,14 +2,17 @@ import type { Logger } from 'pino';
 
 import { env } from '../../config/env.js';
 
-import type { IDojahIdentityLookupResponse } from './dojah.interface.js';
+import type {
+  IDojahIdentityClient,
+  IDojahIdentityLookupResponse,
+} from './dojah.interface.js';
 import DojahIntegrationError from './dojah.error.js';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
 type DojahIdentityParameter = 'bvn' | 'nin';
 
-class DojahClient {
+class DojahClient implements IDojahIdentityClient {
   private readonly baseUrl: string;
   private readonly appId: string;
   private readonly secretKey: string;

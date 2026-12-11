@@ -49,16 +49,17 @@ const envSchema = z
       z.string().url().optional(),
     ),
 
+    LUXAND_API_TOKEN: z.string().optional(),
+
+    LUXAND_BASE_URL: z.string().url().default('https://api.luxand.cloud'),
+
     MONNIFY_API_KEY: z.string().optional(),
 
     MONNIFY_SECRET_KEY: z.string().optional(),
 
     MONNIFY_CONTRACT_CODE: z.string().optional(),
 
-    MONNIFY_BASE_URL: z
-      .string()
-      .url()
-      .default('https://sandbox.monnify.com'),
+    MONNIFY_BASE_URL: z.string().url().default('https://sandbox.monnify.com'),
 
     PAYSTACK_SECRET_KEY: z.preprocess(
       (value) => (value === '' ? undefined : value),
@@ -106,6 +107,7 @@ const envSchema = z
       'MONNIFY_API_KEY',
       'MONNIFY_SECRET_KEY',
       'MONNIFY_CONTRACT_CODE',
+      'LUXAND_API_TOKEN',
       'PAYSTACK_SECRET_KEY',
       'SALARY_ACCOUNT_ENCRYPTION_KEY',
     ] as const;

@@ -8,6 +8,7 @@ import type {
   IKycRepository,
   IKycSubmissionTransactionResult,
   IStartKycVerification,
+  IUpdateKycLivenessStatus,
 } from '../interfaces/kyc.interface.js';
 
 class KycRepository implements IKycRepository {
@@ -100,6 +101,34 @@ class KycRepository implements IKycRepository {
           livenessStatus: data.livenessStatus,
           providerReference: data.providerReference,
           providerResponseCode: data.providerResponseCode,
+          failureReason: data.failureReason,
+        },
+      });
+
+      return { profile, attempt };
+    });
+  }
+
+  async updateLivenessStatus(
+    data: IUpdateKycLivenessStatus,
+  ): Promise<IKycSubmissionTransactionResult> {
+    return this.prisma.$transaction(async (transaction) => {
+      const profile = await transaction.kycProfile.update({
+        where: { id: data.profileId },
+        data: {
+          livenessStatus: data.livenessStatus,
+          ...(data.status !== undefined ? { status: data.status } : {}),
+          ...(data.approvedAt !== undefined
+            ? { approvedAt: data.approvedAt }
+            : {}),
+        },
+      });
+
+      const attempt = await transaction.kycVerificationAttempt.update({
+        where: { id: data.attemptId },
+        data: {
+          ...(data.status !== undefined ? { status: data.status } : {}),
+          livenessStatus: data.livenessStatus,
           failureReason: data.failureReason,
         },
       });

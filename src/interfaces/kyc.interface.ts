@@ -6,6 +6,7 @@ import type {
 } from '../generated/prisma/client.js';
 
 import type {
+  IKycLivenessResultDto,
   IKycProfileDto,
   IKycVerificationResultDto,
 } from '../dtos/kyc.dto.js';
@@ -74,6 +75,21 @@ export interface IKycIdentitySubmission {
   identityNumber: string;
 }
 
+export interface IKycLivenessSubmission {
+  userId: string;
+  photo: Buffer;
+  contentType: string;
+}
+
+export interface IUpdateKycLivenessStatus {
+  profileId: string;
+  attemptId: string;
+  livenessStatus: KycLivenessStatus;
+  failureReason: string | null;
+  status?: KycStatus;
+  approvedAt?: Date;
+}
+
 export interface IKycRepository {
   findProfileByUserId(userId: string): Promise<IKycProfileWithAttempts | null>;
 
@@ -84,6 +100,10 @@ export interface IKycRepository {
   completeVerification(
     data: ICompleteKycVerification,
   ): Promise<IKycSubmissionTransactionResult>;
+
+  updateLivenessStatus(
+    data: IUpdateKycLivenessStatus,
+  ): Promise<IKycSubmissionTransactionResult>;
 }
 
 export interface IKycService {
@@ -92,4 +112,6 @@ export interface IKycService {
   submitIdentity(
     data: IKycIdentitySubmission,
   ): Promise<IKycVerificationResultDto>;
+
+  submitLiveness(data: IKycLivenessSubmission): Promise<IKycLivenessResultDto>;
 }

@@ -11,6 +11,7 @@ import type { IAuthRepository } from '../interfaces/auth.interface.js';
 
 import type {
   IKycIdentitySubmission,
+  IKycLivenessSubmission,
   IKycProfileRecord,
   IKycRepository,
   IKycService,
@@ -18,17 +19,26 @@ import type {
 } from '../interfaces/kyc.interface.js';
 
 import type {
+  IKycLivenessResultDto,
   IKycProfileDto,
   IKycVerificationResultDto,
 } from '../dtos/kyc.dto.js';
 
 import { AppError } from '../utils/appError.util.js';
 
-import DojahClient from '../integrations/dojah/dojah.client.js';
 import DojahIntegrationError from '../integrations/dojah/dojah.error.js';
-import type { IDojahIdentityLookupResponse } from '../integrations/dojah/dojah.interface.js';
+import type {
+  IDojahIdentityClient,
+  IDojahIdentityLookupResponse,
+} from '../integrations/dojah/dojah.interface.js';
 
 import { normalizeDojahIdentityResponse } from '../integrations/dojah/dojah.normalizer.js';
+
+import LuxandIntegrationError from '../integrations/luxand/luxand.error.js';
+import type {
+  ILuxandLivenessClient,
+  ILuxandLivenessResult,
+} from '../integrations/luxand/luxand.interface.js';
 
 const ACTIVE_KYC_STATUSES: KycStatus[] = [
   KycStatus.IN_PROGRESS,
@@ -36,18 +46,12 @@ const ACTIVE_KYC_STATUSES: KycStatus[] = [
   KycStatus.APPROVED,
 ];
 
-const normalizeName = (name: string): string =>
-  name
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '');
-
 class KycService implements IKycService {
   constructor(
     private readonly kycRepository: IKycRepository,
-    private readonly authRepository: IAuthRepository,
-    private readonly dojahClient: DojahClient,
+    private readonly authRepository: Pick<IAuthRepository, 'findUserById'>,
+    private readonly dojahClient: IDojahIdentityClient,
+    private readonly luxandClient: ILuxandLivenessClient,
     private readonly logger: Logger,
   ) {}
 
@@ -194,24 +198,15 @@ class KycService implements IKycService {
 
     const normalizedIdentity = normalizeDojahIdentityResponse(providerResponse);
 
-    const namesMatch =
-      normalizedIdentity.identityFound &&
-      normalizedIdentity.firstName !== null &&
-      normalizedIdentity.lastName !== null &&
-      normalizeName(normalizedIdentity.firstName) ===
-        normalizeName(user.firstName) &&
-      normalizeName(normalizedIdentity.lastName) ===
-        normalizeName(user.lastName);
+    const identityFound = normalizedIdentity.identityFound;
 
-    const status = namesMatch
+    const status = identityFound
       ? KycStatus.PENDING_REVIEW
       : KycStatus.ACTION_REQUIRED;
 
-    const failureReason = namesMatch
+    const failureReason = identityFound
       ? null
-      : normalizedIdentity.identityFound
-        ? 'The identity details do not match the name on your PaySplit account.'
-        : 'No matching identity record was found. Please check your identity details and try again.';
+      : 'No matching identity record was found. Please check your identity details and try again.';
 
     const result = await this.kycRepository.completeVerification({
       profileId: submission.profile.id,
@@ -228,15 +223,164 @@ class KycService implements IKycService {
         userId: data.userId,
         identityType: data.identityType,
         status,
+        identityFound,
       },
       'KYC identity lookup result recorded.',
     );
 
     return {
-      message: namesMatch
+      message: identityFound
         ? 'Your identity details have been verified and submitted for review.'
         : (failureReason ??
           'The identity details could not be verified. Please try again.'),
+      profile: this.toProfileDto(result.profile, [result.attempt]),
+    };
+  }
+
+  async submitLiveness(
+    data: IKycLivenessSubmission,
+  ): Promise<IKycLivenessResultDto> {
+    const profile = await this.kycRepository.findProfileByUserId(data.userId);
+
+    if (!profile) {
+      throw new AppError(
+        'Complete identity verification before submitting a liveness check.',
+        409,
+      );
+    }
+
+    if (profile.status !== KycStatus.PENDING_REVIEW) {
+      throw new AppError(
+        'Liveness can only be submitted for a pending identity verification.',
+        409,
+      );
+    }
+
+    const latestAttempt = profile.verificationAttempts[0];
+
+    if (!latestAttempt) {
+      throw new AppError(
+        'A completed identity verification attempt is required before liveness check.',
+        409,
+      );
+    }
+
+    if (profile.livenessStatus === KycLivenessStatus.PASSED) {
+      throw new AppError('Liveness verification has already passed.', 409);
+    }
+
+    await this.kycRepository.updateLivenessStatus({
+      profileId: profile.id,
+      attemptId: latestAttempt.id,
+      livenessStatus: KycLivenessStatus.PENDING,
+      failureReason: null,
+    });
+
+    this.logger.info(
+      {
+        userId: data.userId,
+        profileId: profile.id,
+        attemptId: latestAttempt.id,
+        provider: 'luxand',
+      },
+      'KYC liveness check submitted.',
+    );
+
+    let providerResult: ILuxandLivenessResult;
+
+    try {
+      providerResult = await this.luxandClient.detectLiveness(
+        data.photo,
+        data.contentType,
+      );
+    } catch (error: unknown) {
+      const invalidImage =
+        error instanceof LuxandIntegrationError &&
+        (error.statusCode === 400 || error.statusCode === 422);
+
+      await this.kycRepository.updateLivenessStatus({
+        profileId: profile.id,
+        attemptId: latestAttempt.id,
+        livenessStatus: invalidImage
+          ? KycLivenessStatus.FAILED
+          : KycLivenessStatus.PENDING,
+        failureReason: invalidImage
+          ? 'The selfie could not be processed.'
+          : null,
+      });
+
+      this.logger.error(
+        {
+          userId: data.userId,
+          profileId: profile.id,
+          attemptId: latestAttempt.id,
+          provider: 'luxand',
+          errorType: error instanceof Error ? error.name : 'UnknownError',
+          providerStatusCode:
+            error instanceof LuxandIntegrationError ? error.statusCode : null,
+          retryable:
+            error instanceof LuxandIntegrationError ? error.retryable : true,
+        },
+        invalidImage
+          ? 'Luxand rejected the KYC liveness image.'
+          : 'Luxand liveness check could not be completed.',
+      );
+
+      if (invalidImage) {
+        throw new AppError(
+          'The selfie could not be processed. Please use a clear front-facing photo and try again.',
+          422,
+        );
+      }
+
+      throw new AppError(
+        'Liveness verification is temporarily unavailable. Please try again later.',
+        503,
+      );
+    }
+
+    const livenessStatus = providerResult.isLive
+      ? KycLivenessStatus.PASSED
+      : KycLivenessStatus.FAILED;
+
+    const result = await this.kycRepository.updateLivenessStatus({
+      profileId: profile.id,
+      attemptId: latestAttempt.id,
+      livenessStatus,
+      failureReason: providerResult.isLive
+        ? null
+        : 'The liveness check did not confirm a live person.',
+      ...(providerResult.isLive
+        ? {
+            status: KycStatus.APPROVED,
+            approvedAt: new Date(),
+          }
+        : {}),
+    });
+
+    this.logger.info(
+      {
+        userId: data.userId,
+        profileId: profile.id,
+        attemptId: latestAttempt.id,
+        provider: 'luxand',
+        livenessStatus,
+        status: providerResult.isLive
+          ? KycStatus.APPROVED
+          : KycStatus.PENDING_REVIEW,
+        isLive: providerResult.isLive,
+        confidenceScore: providerResult.confidenceScore,
+      },
+      'KYC liveness check result recorded.',
+    );
+
+    return {
+      message: providerResult.isLive
+        ? 'Liveness verification passed.'
+        : 'Liveness verification failed. Please use a clear front-facing selfie and try again.',
+      isLive: providerResult.isLive,
+      confidenceScore: providerResult.confidenceScore,
+      livenessStatus,
       profile: this.toProfileDto(result.profile, [result.attempt]),
     };
   }

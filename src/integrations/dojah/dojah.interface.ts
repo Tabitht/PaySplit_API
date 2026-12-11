@@ -14,3 +14,8 @@ export interface IDojahNormalizedIdentity {
   phoneNumber: string | null;
   photoAvailable: boolean;
 }
+
+export interface IDojahIdentityClient {
+  verifyBvn(bvn: string): Promise<IDojahIdentityLookupResponse>;
+  verifyNin(nin: string): Promise<IDojahIdentityLookupResponse>;
+}

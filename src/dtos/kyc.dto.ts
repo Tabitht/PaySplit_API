@@ -43,3 +43,11 @@ export interface IKycVerificationResultDto {
   message: string;
   profile: IKycProfileDto;
 }
+
+export interface IKycLivenessResultDto {
+  message: string;
+  isLive: boolean;
+  confidenceScore: number | null;
+  livenessStatus: KycLivenessStatus;
+  profile: IKycProfileDto;
+}
