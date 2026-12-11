@@ -4,12 +4,12 @@ import type { Logger } from 'pino';
 import EmailOutboxRepository from '../repositories/email-outbox.repository.js';
 import type { IClaimedOutboxEmail } from '../interfaces/email-outbox.interface.js';
 
-import ResendClient from '../integrations/resend/resend.client.js';
+import type { IEmailDeliveryClient } from '../interfaces/email.interface.js';
 
 import {
   createPasswordResetEmail,
   createVerificationEmail,
-} from '../integrations/resend/templates/index.js';
+} from '../integrations/email/templates/index.js';
 
 import { decryptPayload } from '../utils/encryption.util.js';
 
@@ -34,7 +34,7 @@ const MAX_RETRY_DELAY_MS = 60 * 60 * 1000;
 class EmailOutboxService {
   constructor(
     private readonly repository: EmailOutboxRepository,
-    private readonly resendClient: ResendClient,
+    private readonly emailClient: IEmailDeliveryClient,
     private readonly logger: Logger,
   ) {}
 
@@ -166,7 +166,7 @@ class EmailOutboxService {
       }
     }
 
-    return this.resendClient.sendEmail(message);
+    return this.emailClient.sendEmail(message);
   }
 
   private parsePayload(plaintext: string): IEmailPayload {

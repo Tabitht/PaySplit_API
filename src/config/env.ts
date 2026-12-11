@@ -42,6 +42,14 @@ const envSchema = z
 
     EMAIL_FROM: z.string().optional(),
 
+    SMTP_HOST: z.string().optional(),
+
+    SMTP_PORT: z.coerce.number().int().positive().default(465),
+
+    SMTP_USER: z.string().optional(),
+
+    SMTP_PASSWORD: z.string().optional(),
+
     DOJAH_APP_ID: z.string().optional(),
 
     DOJAH_SECRET_KEY: z.string().optional(),
@@ -112,6 +120,10 @@ const envSchema = z
       'LUXAND_API_TOKEN',
       'PAYSTACK_SECRET_KEY',
       'SALARY_ACCOUNT_ENCRYPTION_KEY',
+      'SMTP_HOST',
+      'SMTP_USER',
+      'SMTP_PASSWORD',
+      'EMAIL_FROM',
     ] as const;
 
     for (const key of requiredProductionValues) {

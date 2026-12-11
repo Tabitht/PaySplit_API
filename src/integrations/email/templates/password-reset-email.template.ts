@@ -1,9 +1,9 @@
 import type { IEmailMessage } from '../../../interfaces/email.interface.js';
 
-interface IVerificationEmailOptions {
+export interface IPasswordResetEmailOptions {
   to: string;
   firstName: string;
-  verificationUrl: string;
+  resetUrl: string;
 }
 
 const escapeHtml = (value: string): string =>
@@ -14,16 +14,16 @@ const escapeHtml = (value: string): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
 
-export const createVerificationEmail = ({
+export const createPasswordResetEmail = ({
   to,
   firstName,
-  verificationUrl,
-}: IVerificationEmailOptions): IEmailMessage => {
+  resetUrl,
+}: IPasswordResetEmailOptions): IEmailMessage => {
   const safeFirstName = escapeHtml(firstName);
 
   return {
     to,
-    subject: 'Verify your PaySplit email address',
+    subject: 'Reset your PaySplit password',
 
     html: `
       <!DOCTYPE html>
@@ -31,7 +31,7 @@ export const createVerificationEmail = ({
         <head>
           <meta charset="UTF-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-          <title>Verify your email</title>
+          <title>Password reset</title>
         </head>
         <body style="margin:0;padding:0;background-color:#f4f6f8;font-family:Arial,sans-serif;color:#1f2937;">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:40px 16px;">
@@ -40,17 +40,17 @@ export const createVerificationEmail = ({
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:12px;padding:40px;">
                   <tr>
                     <td>
-                      <h1 style="margin:0 0 24px;color:#111827;font-size:26px;">Welcome to PaySplit!</h1>
+                      <h1 style="margin:0 0 24px;color:#111827;font-size:26px;">Reset your password</h1>
 
                       <p style="font-size:16px;line-height:1.6;">Hi ${safeFirstName},</p>
 
                       <p style="font-size:16px;line-height:1.6;">
-                        Thanks for creating a PaySplit account. Please verify your email address to confirm your account and continue setting up your salary allocation.
+                        We received a request to reset your PaySplit account password. Click the button below to choose a new password.
                       </p>
 
                       <p style="margin:32px 0;text-align:center;">
-                        <a href="${verificationUrl}" style="display:inline-block;padding:14px 28px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">
-                          Verify email address
+                        <a href="${resetUrl}" style="display:inline-block;padding:14px 28px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">
+                          Reset password
                         </a>
                       </p>
 
@@ -59,11 +59,11 @@ export const createVerificationEmail = ({
                       </p>
 
                       <p style="font-size:13px;line-height:1.6;word-break:break-all;">
-                        ${verificationUrl}
+                        ${resetUrl}
                       </p>
 
                       <p style="font-size:14px;line-height:1.6;color:#6b7280;">
-                        If you didn't create a PaySplit account, you can safely ignore this email.
+                        If you didn't request a password reset, ignore this email. Your password will remain unchanged.
                       </p>
 
                       <p style="margin-top:32px;font-size:14px;color:#6b7280;">
@@ -80,16 +80,15 @@ export const createVerificationEmail = ({
     `,
 
     text: `
-Welcome to PaySplit!
+Reset your PaySplit password
 
 Hi ${firstName},
 
-Thanks for creating a PaySplit account. Please verify your email address to confirm your account and continue setting up your salary allocation.
+We received a request to reset your PaySplit account password. Use the link below to choose a new password:
 
-Verify your email address using this link:
-${verificationUrl}
+${resetUrl}
 
-If you didn't create a PaySplit account, you can safely ignore this email.
+If you didn't request a password reset, ignore this email. Your password will remain unchanged.
 
 The PaySplit Team
     `.trim(),

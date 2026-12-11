@@ -160,7 +160,7 @@ Ensure the following are installed:
 
 Optional infrastructure and provider accounts required as their respective features are implemented:
 
-- Resend account for transactional emails.
+- SMTP account for transactional emails.
 - Dojah account for identity verification.
 - Paystack account for payment processing.
 - Monnify account for virtual account creation
@@ -237,8 +237,14 @@ REFRESH_TOKEN_EXPIRES_IN_DAYS=
 
 LOG_LEVEL=info
 
-RESEND_API_KEY=
 EMAIL_FROM=
+
+RESEND_API_KEY=
+
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_USER=
+SMTP_PASSWORD=
 
 DOJAH_APP_ID=
 DOJAH_SECRET_KEY=

@@ -8,3 +8,7 @@ export interface IEmailMessage {
 export interface IEmailDeliveryResult {
   messageId: string;
 }
+
+export interface IEmailDeliveryClient {
+  sendEmail(message: IEmailMessage): Promise<IEmailDeliveryResult>;
+}
