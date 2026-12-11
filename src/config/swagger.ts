@@ -87,6 +87,12 @@ const swaggerOptions: swaggerJsdoc.Options = {
               minLength: 8,
               example: 'Password123!',
             },
+            confirmPassword: {
+              type: 'string',
+              format: 'password',
+              minLength: 8,
+              example: 'Password123!',
+            },
           },
         },
 
