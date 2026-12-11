@@ -36,6 +36,8 @@ const envSchema = z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
 
+    SWAGGER_URL: z.string().optional(),
+
     RESEND_API_KEY: z.string().optional(),
 
     EMAIL_FROM: z.string().optional(),

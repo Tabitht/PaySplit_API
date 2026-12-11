@@ -15,7 +15,7 @@ const swaggerOptions: swaggerJsdoc.Options = {
 
     servers: [
       {
-        url: `http://localhost:${env.PORT}${env.API_PREFIX}`,
+        url: `${env.SWAGGER_URL}${env.API_PREFIX}`,
         description: 'Local development API server',
       },
     ],
