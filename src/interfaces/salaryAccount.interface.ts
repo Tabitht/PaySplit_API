@@ -84,6 +84,12 @@ export interface ISubmitPaystackIdentification {
   consent: true;
 }
 
+export interface ISubmitMonnifyIdentification {
+  userId: string;
+  bvn: string;
+  consent: true;
+}
+
 export interface ICreateSalaryAccountInput {
   userId: string;
 }
@@ -95,7 +101,10 @@ export interface IUpdateExpectedSalarySettingsInput {
 }
 
 export interface ISalaryAccountRepository {
-  startProvisioning(userId: string): Promise<ISalaryProvisioningContext | null>;
+  startProvisioning(
+    userId: string,
+    provider?: SalaryAccountProvider,
+  ): Promise<ISalaryProvisioningContext | null>;
 
   findAccountByUserId(userId: string): Promise<ISalaryAccountRecord | null>;
 
@@ -160,6 +169,24 @@ export interface ISalaryAccountService {
 
   submitCustomerIdentification(
     input: ISubmitPaystackIdentification,
+  ): Promise<IPaystackIdentificationDto>;
+
+  getSalarySettings(userId: string): Promise<ISalarySettingsDto>;
+
+  updateExpectedSalarySettings(
+    input: IUpdateExpectedSalarySettingsInput,
+  ): Promise<ISalarySettingsDto>;
+}
+
+export interface IMonnifySalaryAccountService {
+  getSalaryAccount(userId: string): Promise<ISalaryAccountDto | null>;
+
+  provisionSalaryAccount(
+    input: ICreateSalaryAccountInput,
+  ): Promise<ISalaryAccountProvisioningDto>;
+
+  submitCustomerIdentification(
+    input: ISubmitMonnifyIdentification,
   ): Promise<IPaystackIdentificationDto>;
 
   getSalarySettings(userId: string): Promise<ISalarySettingsDto>;

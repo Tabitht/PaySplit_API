@@ -41,6 +41,15 @@ export const submitPaystackIdentificationSchema = z
   })
   .strict();
 
+export const submitMonnifyIdentificationSchema = z
+  .object({
+    bvn: nigerianBvnSchema,
+    consent: z.literal(true, {
+      error: 'You must consent to Monnify identity validation.',
+    }),
+  })
+  .strict();
+
 export const updateSalarySettingsSchema = z
   .object({
     expectedSalaryDay: z
@@ -55,6 +64,10 @@ export const updateSalarySettingsSchema = z
 
 export type SubmitPaystackIdentificationInput = z.infer<
   typeof submitPaystackIdentificationSchema
+>;
+
+export type SubmitMonnifyIdentificationInput = z.infer<
+  typeof submitMonnifyIdentificationSchema
 >;
 
 export type UpdateSalarySettingsInput = z.infer<

@@ -1,13 +1,13 @@
 import { Router } from 'express';
 
 import { authenticate } from '../dependencies/auth.dependencies.js';
-import { salaryAccountController } from '../dependencies/salaryAccount.dependencies.js';
+import { monnifySalaryAccountController } from '../dependencies/monnifySalaryAccount.dependencies.js';
 import { requireCompletedOnboarding } from '../dependencies/onboarding.dependencies.js';
 
 import validateRequest from '../middleware/validation.middleware.js';
 
 import {
-  submitPaystackIdentificationSchema,
+  submitMonnifyIdentificationSchema,
   updateSalarySettingsSchema,
 } from '../schemas/salaryAccount.schema.js';
 
@@ -30,7 +30,9 @@ const salaryAccountRouter: Router = Router();
 salaryAccountRouter.get(
   '/salary-account',
   authenticate,
-  salaryAccountController.getSalaryAccount.bind(salaryAccountController),
+  monnifySalaryAccountController.getSalaryAccount.bind(
+    monnifySalaryAccountController,
+  ),
 );
 
 /**
@@ -38,7 +40,7 @@ salaryAccountRouter.get(
  * /salary-account:
  *   post:
  *     summary: Initialize salary account provisioning
- *     description: Creates a Paystack customer profile for the authenticated user. The user must complete onboarding before provisioning.
+ *     description: Initializes a Monnify reserved salary account for the authenticated user. The user must complete onboarding before provisioning.
  *     tags: [Salary Account]
  *     security:
  *       - bearerAuth: []
@@ -54,15 +56,17 @@ salaryAccountRouter.post(
   '/salary-account',
   authenticate,
   requireCompletedOnboarding,
-  salaryAccountController.provisionSalaryAccount.bind(salaryAccountController),
+  monnifySalaryAccountController.provisionSalaryAccount.bind(
+    monnifySalaryAccountController,
+  ),
 );
 
 /**
  * @openapi
  * /salary-account/identification:
  *   post:
- *     summary: Submit Paystack customer identification
- *     description: Submits the user's BVN and personal bank account details to Paystack for dedicated virtual account eligibility validation. Explicit consent is required.
+ *     summary: Submit Monnify customer identification
+ *     description: Submits the user's BVN to Monnify to reserve an NGN salary virtual account. Explicit consent is required.
  *     tags: [Salary Account]
  *     security:
  *       - bearerAuth: []
@@ -74,25 +78,17 @@ salaryAccountRouter.post(
  *             type: object
  *             required:
  *               - bvn
- *               - accountNumber
- *               - bankCode
  *               - consent
  *             properties:
  *               bvn:
  *                 type: string
  *                 example: '22222222221'
- *               accountNumber:
- *                 type: string
- *                 example: '0111111111'
- *               bankCode:
- *                 type: string
- *                 example: '007'
  *               consent:
  *                 type: boolean
  *                 example: true
  *     responses:
  *       202:
- *         description: Identification submitted and awaiting Paystack verification.
+ *         description: Monnify reserved salary account created.
  *       400:
  *         description: Invalid identification details or missing consent.
  *       403:
@@ -106,9 +102,9 @@ salaryAccountRouter.post(
   '/salary-account/identification',
   authenticate,
   requireCompletedOnboarding,
-  validateRequest(submitPaystackIdentificationSchema),
-  salaryAccountController.submitCustomerIdentification.bind(
-    salaryAccountController,
+  validateRequest(submitMonnifyIdentificationSchema),
+  monnifySalaryAccountController.submitCustomerIdentification.bind(
+    monnifySalaryAccountController,
   ),
 );
 
@@ -130,7 +126,9 @@ salaryAccountRouter.post(
 salaryAccountRouter.get(
   '/salary-settings',
   authenticate,
-  salaryAccountController.getSalarySettings.bind(salaryAccountController),
+  monnifySalaryAccountController.getSalarySettings.bind(
+    monnifySalaryAccountController,
+  ),
 );
 
 /**
@@ -172,7 +170,9 @@ salaryAccountRouter.patch(
   '/salary-settings',
   authenticate,
   validateRequest(updateSalarySettingsSchema),
-  salaryAccountController.updateSalarySettings.bind(salaryAccountController),
+  monnifySalaryAccountController.updateSalarySettings.bind(
+    monnifySalaryAccountController,
+  ),
 );
 
 export default salaryAccountRouter;

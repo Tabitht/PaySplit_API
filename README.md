@@ -235,9 +235,16 @@ DOJAH_BASE_URL=
 
 PAYSTACK_SECRET_KEY=
 PAYSTACK_BASE_URL=https://api.paystack.co
+
+MONNIFY_API_KEY=
+MONNIFY_SECRET_KEY=
+MONNIFY_CONTRACT_CODE=
+MONNIFY_BASE_URL=https://sandbox.monnify.com
 ```
 
 PaySplit currently accepts only Paystack test-mode secret keys (`sk_test_...`); live keys are rejected by configuration. For end-to-end testing, enable Dedicated Virtual Accounts and Transfers in the Paystack test dashboard. Register `https://<your-public-test-tunnel>/api/v1/paystack/webhook` as the test webhook URL and forward it to your local API on port 5000. The webhook signature uses the same test secret key. A transfer awaiting Paystack authorization can be completed through `POST /api/v1/beneficiary-transfers/otp` using its reference from split execution history.
+
+For salary virtual accounts and salary payments, use Monnify sandbox credentials from the Developers > API Keys & Contracts page. Register `https://<your-public-test-tunnel>/api/v1/monnify/webhook` as the transaction completion webhook URL. The Monnify secret key is used to verify production webhook signatures; sandbox notifications omit the signature header.
 
 Do not paste provider keys into chat, commit them, or use live-mode credentials for these tests.
 

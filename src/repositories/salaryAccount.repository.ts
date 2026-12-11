@@ -22,6 +22,7 @@ class SalaryAccountRepository implements ISalaryAccountRepository {
 
   async startProvisioning(
     userId: string,
+    provider: SalaryAccountProvider = SalaryAccountProvider.PAYSTACK,
   ): Promise<ISalaryProvisioningContext | null> {
     return this.prisma.$transaction(async (tx) => {
       const user = await tx.user.findUnique({
@@ -54,11 +55,23 @@ class SalaryAccountRepository implements ISalaryAccountRepository {
         where: { userId },
         create: {
           userId,
-          provider: SalaryAccountProvider.PAYSTACK,
+          provider,
           status: SalaryAccountStatus.PENDING,
         },
         update: {},
       });
+
+      if (
+        account.provider !== provider &&
+        account.status !== SalaryAccountStatus.ACTIVE
+      ) {
+        await tx.salaryAccount.update({
+          where: { id: account.id },
+          data: { provider },
+        });
+
+        account.provider = provider;
+      }
 
       const latestAttempt = await tx.salaryAccountProvisioningAttempt.findFirst(
         {

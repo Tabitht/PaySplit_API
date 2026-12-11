@@ -49,6 +49,17 @@ const envSchema = z
       z.string().url().optional(),
     ),
 
+    MONNIFY_API_KEY: z.string().optional(),
+
+    MONNIFY_SECRET_KEY: z.string().optional(),
+
+    MONNIFY_CONTRACT_CODE: z.string().optional(),
+
+    MONNIFY_BASE_URL: z
+      .string()
+      .url()
+      .default('https://sandbox.monnify.com'),
+
     PAYSTACK_SECRET_KEY: z.preprocess(
       (value) => (value === '' ? undefined : value),
       z
@@ -92,6 +103,9 @@ const envSchema = z
     }
 
     const requiredProductionValues = [
+      'MONNIFY_API_KEY',
+      'MONNIFY_SECRET_KEY',
+      'MONNIFY_CONTRACT_CODE',
       'PAYSTACK_SECRET_KEY',
       'SALARY_ACCOUNT_ENCRYPTION_KEY',
     ] as const;
@@ -111,6 +125,17 @@ const envSchema = z
         code: 'custom',
         path: ['PAYSTACK_DVA_BANK_SLUG'],
         message: 'The test-bank provider cannot be used in production.',
+      });
+    }
+
+    if (
+      values.MONNIFY_BASE_URL.includes('sandbox') ||
+      values.MONNIFY_BASE_URL.includes('test')
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['MONNIFY_BASE_URL'],
+        message: 'The Monnify sandbox URL cannot be used in production.',
       });
     }
   });

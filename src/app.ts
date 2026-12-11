@@ -26,6 +26,7 @@ import splitRuleRoutes from './routes/splitRule.route.js';
 import splitExecutionRoutes from './routes/splitExecution.route.js';
 import salaryAccountRouter from './routes/salaryAccount.route.js';
 import paystackRoutes from './routes/paystack.route.js';
+import monnifyRoutes from './routes/monnify.route.js';
 import beneficiaryTransferRoutes from './routes/beneficiaryTransfer.route.js';
 
 const app: express.Application = express();
@@ -33,6 +34,12 @@ const app: express.Application = express();
 // Paystack must verify the exact raw JSON body.
 app.use(
   `${env.API_PREFIX}/paystack`,
+  express.raw({ type: 'application/json', limit: '10kb' }),
+);
+
+// Monnify must verify the exact raw JSON body.
+app.use(
+  `${env.API_PREFIX}/monnify`,
   express.raw({ type: 'application/json', limit: '10kb' }),
 );
 
@@ -82,6 +89,7 @@ app.use(`${env.API_PREFIX}/split-rules`, splitRuleRoutes);
 app.use(`${env.API_PREFIX}/split-executions`, splitExecutionRoutes);
 app.use(env.API_PREFIX, salaryAccountRouter);
 app.use(`${env.API_PREFIX}/paystack`, paystackRoutes);
+app.use(`${env.API_PREFIX}/monnify`, monnifyRoutes);
 app.use(`${env.API_PREFIX}/beneficiary-transfers`, beneficiaryTransferRoutes);
 
 // Handle unknown routes

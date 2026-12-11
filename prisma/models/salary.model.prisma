@@ -1,5 +1,6 @@
 enum SalaryAccountProvider {
   PAYSTACK
+  MONNIFY
 }
 
 enum SalaryAccountStatus {
