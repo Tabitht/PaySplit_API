@@ -6,6 +6,16 @@ Users can create wallets, add beneficiaries, configure fixed-amount or percentag
 
 The API is built with Node.js, Express, TypeScript, PostgreSQL, and Prisma.
 
+## Live Deployment
+
+Base API URL: https://paysplit-api-xqiq.onrender.com
+
+API Documentation (Swagger UI): https://paysplit-api-xqiq.onrender.com/api-docs/
+
+Health Check: https://paysplit-api-xqiq.onrender.com/health/ready
+
+Health check: https://paysplit-api-xqiq.onrender.com/health/live
+
 ## Table of Contents
 
 - [Features](#features)
@@ -59,7 +69,7 @@ Financial operations are subject to identity verification, eligibility checks, a
 | ESLint             | Code quality and linting              |
 | Prettier           | Code formatting                       |
 | Swagger            | API documentation                     |
-| BullMQ / Redis     | Background job processing             |
+| Postgresql polling | Background job processing             |
 
 ## Project Structure
 
@@ -101,8 +111,6 @@ PaySplit_API/
 │   ├── setup/
 │   └── unit/
 │
-├── docs/
-│   └── openapi.yaml
 │
 ├── .env
 ├── .env.example
@@ -147,17 +155,17 @@ Ensure the following are installed:
 
 Optional infrastructure and provider accounts required as their respective features are implemented:
 
-- Redis-compatible server for background jobs.
 - Resend account for transactional emails.
 - Dojah account for identity verification.
 - Paystack account for payment processing.
+- Monnify account for virtual account creation
 
 ## Getting Started
 
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone <https://github.com/Tabitht/PaySplit_API.git>
 cd PaySplit_API
 ```
 
@@ -218,8 +226,6 @@ CLIENT_URL=http://localhost:3000
 
 DATABASE_URL=YOUR DATABASE URL
 
-REDIS_URL=YOUR REDIS URL
-
 JWT_ACCESS_SECRET=replace_with_a_secure_secret_of_at_least_32_characters
 JWT_ACCESS_EXPIRES_IN=
 REFRESH_TOKEN_EXPIRES_IN_DAYS=
@@ -262,8 +268,6 @@ APP_URL=http://localhost:5001
 CLIENT_URL=http://localhost:3000
 
 DATABASE_URL=YOUR DATABASE URL
-
-REDIS_URL=
 
 JWT_ACCESS_SECRET=replace_with_a_separate_test_secret_of_at_least_32_characters
 JWT_ACCESS_EXPIRES_IN=
