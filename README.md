@@ -8,13 +8,18 @@ The API is built with Node.js, Express, TypeScript, PostgreSQL, and Prisma.
 
 ## Live Deployment
 
-Base API URL: https://paysplit-api-xqiq.onrender.com
+NOTE: Render may take a few seconds to start up, so a waiting time of 30-60 seconds for render server to
+start up is needed.
 
 API Documentation (Swagger UI): https://paysplit-api-xqiq.onrender.com/api-docs/
 
 Health Check: https://paysplit-api-xqiq.onrender.com/health/ready
 
 Health check: https://paysplit-api-xqiq.onrender.com/health/live
+
+## DEMO Link
+
+https://drive.google.com/file/d/1-_kU2MqHF2C0ZuvK2EkYliby0O9RbyiE/view?usp=drive_link
 
 ## Table of Contents
 
