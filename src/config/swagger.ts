@@ -79,21 +79,13 @@ const swaggerOptions: swaggerJsdoc.Options = {
             email: {
               type: 'string',
               format: 'email',
-              example: 'user@example.com',
+              example: 'tabithaimafidon@gmail.com',
             },
             password: {
               type: 'string',
               format: 'password',
-              minLength: 12,
-              example: 'StrongPassword123!',
-            },
-            countryCode: {
-              type: 'string',
-              example: 'NG',
-            },
-            phoneNumber: {
-              type: 'string',
-              example: '+2348012345678',
+              minLength: 8,
+              example: 'Password123!',
             },
           },
         },
