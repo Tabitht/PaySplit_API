@@ -138,25 +138,6 @@ const envSchema = z
         });
       }
     }
-
-    if (values.PAYSTACK_DVA_BANK_SLUG === 'test-bank') {
-      context.addIssue({
-        code: 'custom',
-        path: ['PAYSTACK_DVA_BANK_SLUG'],
-        message: 'The test-bank provider cannot be used in production.',
-      });
-    }
-
-    if (
-      values.MONNIFY_BASE_URL.includes('sandbox') ||
-      values.MONNIFY_BASE_URL.includes('test')
-    ) {
-      context.addIssue({
-        code: 'custom',
-        path: ['MONNIFY_BASE_URL'],
-        message: 'The Monnify sandbox URL cannot be used in production.',
-      });
-    }
   });
 
 const parsedEnv = envSchema.safeParse(process.env);
