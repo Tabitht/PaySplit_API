@@ -73,16 +73,13 @@ app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 app.use(cookieParser());
 
 // API documentation
-const swaggerUiOptions: swaggerUi.SwaggerUiOptions = {
-  customCssUrl:
-    'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/4.1.0/swagger-ui.min.css',
-  explorer: true,
-};
-
 app.use(
   '/api-docs',
   swaggerUi.serve,
-  swaggerUi.setup(swaggerSpec, swaggerUiOptions),
+  swaggerUi.setup(swaggerSpec, {
+    customCssUrl:
+      'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.0.1/swagger-ui.min.css',
+  }),
 );
 //app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
