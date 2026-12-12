@@ -2,13 +2,12 @@ import 'dotenv/config';
 
 import { defineConfig } from 'prisma/config';
 
-import { env } from './src/config/env.js';
-
-const databaseUrl = env.PAYSPLIT_POSTGRES_URL ?? env.DATABASE_URL;
+const databaseUrl =
+  process.env.PAYSPLIT_POSTGRES_URL?.trim() || process.env.DATABASE_URL?.trim();
 
 if (!databaseUrl) {
   throw new Error(
-    'Database configuration error: configure PAYSPLIT_POSTGRES_URL or DATABASE_URL.',
+    'Prisma configuration error: PAYSPLIT_POSTGRES_URL or DATABASE_URL must be configured.',
   );
 }
 
