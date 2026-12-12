@@ -16,9 +16,9 @@ const envSchema = z
 
     CLIENT_URL: z.string().url().default('http://localhost:3000'),
 
-    DATABASE_URL: z.string().url().optional(),
+    DATABASE_URL: z.string().optional(),
 
-    PAYSPLIT_POSTGRES_URL: z.string().url().optional(),
+    PAYSPLIT_POSTGRES_URL: z.string().optional(),
 
     REDIS_URL: z.string().url().default('redis://127.0.0.1:6379'),
 
