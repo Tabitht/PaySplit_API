@@ -4,8 +4,18 @@ import { PrismaClient } from '../generated/prisma/client.js';
 
 import { env } from './env.js';
 
+const databaseUrl = env.PAYSPLIT_POSTGRES_URL ?? env.DATABASE_URL;
+
+if (!databaseUrl) {
+  throw new Error(
+    'Database configuration error: configure PAYSPLIT_POSTGRES_URL or DATABASE_URL.',
+  );
+}
+
+const databaseHost = new URL(databaseUrl).hostname;
+
 const adapter = new PrismaPg({
-  connectionString: env.DATABASE_URL,
+  connectionString: databaseUrl,
 });
 
 export const prisma = new PrismaClient({
@@ -14,6 +24,8 @@ export const prisma = new PrismaClient({
 
 export const connectDatabase = async (): Promise<void> => {
   await prisma.$connect();
+
+  console.info(`Database connection established. Host: ${databaseHost}`);
 };
 
 export const disconnectDatabase = async (): Promise<void> => {

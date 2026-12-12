@@ -33,6 +33,9 @@ const require = createRequire(import.meta.url);
 const helmet = require('helmet') as typeof import('helmet').default;
 
 const app: express.Application = express();
+
+app.set('trust proxy', 1);
+
 const publicSwaggerUiDirectory = fileURLToPath(
   new URL('../public/swagger-ui/', import.meta.url),
 );

@@ -16,9 +16,17 @@ const envSchema = z
 
     CLIENT_URL: z.string().url().default('http://localhost:3000'),
 
-    DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+    // Primary and fallback PostgreSQL connection URLs.
+    // At least one must be configured.
+    DATABASE_URL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().url().optional(),
+    ),
 
-    PAYSPLIT_POSTGRES_URL: z.string().url().optional(),
+    PAYSPLIT_POSTGRES_URL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().url().optional(),
+    ),
 
     REDIS_URL: z.string().url().default('redis://127.0.0.1:6379'),
 
@@ -114,6 +122,16 @@ const envSchema = z
       .min(32, 'CSRF_SECRET must contain at least 32 characters.'),
   })
   .superRefine((values, context) => {
+    // Require at least one PostgreSQL connection URL.
+    if (!values.PAYSPLIT_POSTGRES_URL && !values.DATABASE_URL) {
+      context.addIssue({
+        code: 'custom',
+        path: ['PAYSPLIT_POSTGRES_URL'],
+        message:
+          'Either PAYSPLIT_POSTGRES_URL or DATABASE_URL must be configured.',
+      });
+    }
+
     if (values.NODE_ENV !== 'production') {
       return;
     }
