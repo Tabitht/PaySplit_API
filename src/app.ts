@@ -1,12 +1,13 @@
 import express from 'express';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import pinoHttp from 'pino-http';
-import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { swaggerSpec } from './config/swagger.js';
+import { swaggerUiHtml } from './config/swagger-ui-html.js';
 
 import healthRouter from './routes/health.route.js';
 
@@ -32,6 +33,23 @@ const require = createRequire(import.meta.url);
 const helmet = require('helmet') as typeof import('helmet').default;
 
 const app: express.Application = express();
+const publicSwaggerUiDirectory = fileURLToPath(
+  new URL('../public/swagger-ui/', import.meta.url),
+);
+
+const swaggerUiHelmet = helmet({
+  contentSecurityPolicy: {
+    directives: {
+      ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+      'script-src': ["'self'"],
+      'style-src': ["'self'", "'unsafe-inline'"],
+      'style-src-attr': ["'unsafe-inline'"],
+      'img-src': ["'self'", 'data:'],
+      'font-src': ["'self'", 'data:'],
+      'connect-src': ["'self'"],
+    },
+  },
+});
 
 // Paystack must verify the exact raw JSON body.
 app.use(
@@ -54,22 +72,23 @@ app.use(
   )({ logger }),
 );
 
+// Global security headers
+app.use(helmet());
+
 // API documentation
 app.get('/api-docs.json', (_req, res) => {
   res.status(200).json(swaggerSpec);
 });
 
 app.use(
-  '/api-docs',
-  swaggerUi.serve,
-  swaggerUi.setup(swaggerSpec, {
-    customCssUrl:
-      'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.0.1/swagger-ui.min.css',
-  }),
+  '/swagger-ui',
+  swaggerUiHelmet,
+  express.static(publicSwaggerUiDirectory),
 );
 
-// Security headers
-app.use(helmet());
+app.get('/api-docs', swaggerUiHelmet, (_req, res) => {
+  res.status(200).type('html').send(swaggerUiHtml);
+});
 
 // CORS configuration
 app.use(
@@ -85,8 +104,6 @@ app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
 // Cookie parsing
 app.use(cookieParser());
-
-//app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Health endpoints
 app.use('/health', healthRouter);
