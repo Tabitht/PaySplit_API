@@ -1,10 +1,11 @@
+import 'dotenv/config';
+
 import { PrismaPg } from '@prisma/adapter-pg';
 
 import { PrismaClient } from '../generated/prisma/client.js';
 
-import { env } from './env.js';
-
-const databaseUrl = env.PAYSPLIT_POSTGRES_URL ?? env.DATABASE_URL;
+const databaseUrl =
+  process.env.PAYSPLIT_POSTGRES_URL?.trim() || process.env.DATABASE_URL?.trim();
 
 if (!databaseUrl) {
   throw new Error(
