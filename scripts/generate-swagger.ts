@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url';
 
 import swaggerJsdoc from 'swagger-jsdoc';
 
-import { logger } from '../src/config/logger.js';
 import { swaggerDefinition } from '../src/config/swagger-definition.js';
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url)).replace(
@@ -55,23 +54,19 @@ const generateSwaggerDocument = async (): Promise<void> => {
     `${JSON.stringify(swaggerSpec, null, 2)}\n`,
   );
 
-  logger.info(
-    { pathCount },
-    'Generated Swagger document from route annotations.',
+  console.info(
+    `Generated Swagger document from route annotations (${pathCount} paths).`,
   );
 };
 
 generateSwaggerDocument().catch((error: unknown) => {
-  logger.error(
-    {
-      err:
-        error instanceof Error
-          ? error
-          : new Error('Unknown Swagger generation failure.', {
-              cause: error,
-            }),
-    },
+  console.error(
     'Failed to generate Swagger document.',
+    error instanceof Error
+      ? error
+      : new Error('Unknown Swagger generation failure.', {
+          cause: error,
+        }),
   );
   process.exitCode = 1;
 });

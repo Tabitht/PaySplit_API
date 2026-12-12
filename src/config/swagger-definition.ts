@@ -1,10 +1,10 @@
-import { env } from './env.js';
+import { swaggerEnv } from './swagger-env.js';
 
 const swaggerOrigin = (
-  env.SWAGGER_URL ?? `http://localhost:${env.PORT}`
+  swaggerEnv.SWAGGER_URL ?? `http://localhost:${swaggerEnv.PORT}`
 ).replace(/\/+$/, '');
 
-const apiPrefix = env.API_PREFIX.replace(/\/+$/, '');
+const apiPrefix = swaggerEnv.API_PREFIX.replace(/\/+$/, '');
 
 export const swaggerDefinition = {
   openapi: '3.0.3',
@@ -20,7 +20,7 @@ export const swaggerDefinition = {
     {
       url: `${swaggerOrigin}${apiPrefix}`,
       description:
-        env.NODE_ENV === 'production'
+        swaggerEnv.NODE_ENV === 'production'
           ? 'Production API server'
           : 'Local development API server',
     },

@@ -2,8 +2,6 @@ import { createRequire } from 'node:module';
 import { copyFile, mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
-import { logger } from '../src/config/logger.js';
-
 const require = createRequire(import.meta.url);
 
 const swaggerUiDistDirectory = dirname(
@@ -37,23 +35,19 @@ const copySwaggerUiAssets = async (): Promise<void> => {
     new URL('swagger-initializer.js', publicSwaggerUiDirectory),
   );
 
-  logger.info(
-    { assetCount: assetNames.length + 1 },
-    'Copied Swagger UI assets to public/swagger-ui.',
+  console.info(
+    `Copied ${assetNames.length + 1} Swagger UI assets to public/swagger-ui.`,
   );
 };
 
 copySwaggerUiAssets().catch((error: unknown) => {
-  logger.error(
-    {
-      err:
-        error instanceof Error
-          ? error
-          : new Error('Unknown Swagger UI asset copy failure.', {
-              cause: error,
-            }),
-    },
+  console.error(
     'Failed to copy Swagger UI assets.',
+    error instanceof Error
+      ? error
+      : new Error('Unknown Swagger UI asset copy failure.', {
+          cause: error,
+        }),
   );
   process.exitCode = 1;
 });
