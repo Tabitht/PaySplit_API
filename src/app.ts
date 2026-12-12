@@ -54,6 +54,20 @@ app.use(
   )({ logger }),
 );
 
+// API documentation
+app.get('/api-docs.json', (_req, res) => {
+  res.status(200).json(swaggerSpec);
+});
+
+app.use(
+  '/api-docs',
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec, {
+    customCssUrl:
+      'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.0.1/swagger-ui.min.css',
+  }),
+);
+
 // Security headers
 app.use(helmet());
 
@@ -72,15 +86,6 @@ app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 // Cookie parsing
 app.use(cookieParser());
 
-// API documentation
-app.use(
-  '/api-docs',
-  swaggerUi.serve,
-  swaggerUi.setup(swaggerSpec, {
-    customCssUrl:
-      'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.0.1/swagger-ui.min.css',
-  }),
-);
 //app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Health endpoints
