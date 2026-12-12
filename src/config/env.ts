@@ -18,6 +18,8 @@ const envSchema = z
 
     DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
 
+    PAYSPLIT_POSTGRES_URL: z.string().url().optional(),
+
     REDIS_URL: z.string().url().default('redis://127.0.0.1:6379'),
 
     JWT_ACCESS_SECRET: z
