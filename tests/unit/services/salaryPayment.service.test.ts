@@ -62,7 +62,7 @@ const makeService = (claimed = true) => {
     }),
     markEventProcessed: jest.fn().mockResolvedValue(undefined),
     markEventFailed: jest.fn().mockResolvedValue(undefined),
-    findActiveSalaryAccountByCustomerCode: jest.fn().mockResolvedValue({
+    findSalaryAccountByCustomerCode: jest.fn().mockResolvedValue({
       id: 'salary-account-1',
       userId: 'user-1',
       currency: 'NGN',
@@ -177,7 +177,7 @@ describe('SalaryPaymentService', () => {
       context.beneficiaryTransferService.handleProviderEvent,
     ).toHaveBeenCalledWith('PStransfer-ref', 'transfer.success');
     expect(
-      context.repository.findActiveSalaryAccountByCustomerCode,
+      context.repository.findSalaryAccountByCustomerCode,
     ).not.toHaveBeenCalled();
   });
 
@@ -191,9 +191,9 @@ describe('SalaryPaymentService', () => {
     });
 
     expect(payments.verifyTransaction).toHaveBeenCalledWith('salary-ref-1');
-    expect(
-      repository.findActiveSalaryAccountByCustomerCode,
-    ).toHaveBeenCalledWith('CUS_test');
+    expect(repository.findSalaryAccountByCustomerCode).toHaveBeenCalledWith(
+      'CUS_test',
+    );
     expect(
       splitExecutionService.processConfirmedSalaryPayment,
     ).toHaveBeenCalledWith('user-1', 'salary-ref-1', BigInt(10000));

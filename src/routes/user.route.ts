@@ -4,7 +4,10 @@ import { authenticate } from '../dependencies/auth.dependencies.js';
 import { userController } from '../dependencies/user.dependencies.js';
 
 import validateRequest from '../middleware/validation.middleware.js';
-import { updateUserProfileSchema } from '../schemas/user.schema.js';
+import {
+  closeAccountSchema,
+  updateUserProfileSchema,
+} from '../schemas/user.schema.js';
 
 const router: Router = Router();
 
@@ -80,6 +83,48 @@ router.patch(
   authenticate,
   validateRequest(updateUserProfileSchema),
   userController.updateProfile.bind(userController),
+);
+
+/**
+ * @swagger
+ * /profile:
+ *   delete:
+ *     summary: Close the authenticated user's account
+ *     description: Soft-deletes the account after password confirmation. Financial records are retained and pending financial activity must finish first.
+ *     tags: [Profile]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - password
+ *               - confirmation
+ *             properties:
+ *               password:
+ *                 type: string
+ *                 format: password
+ *               confirmation:
+ *                 type: string
+ *                 enum: [CLOSE_ACCOUNT]
+ *     responses:
+ *       200:
+ *         description: Account closed successfully.
+ *       400:
+ *         description: Invalid confirmation.
+ *       401:
+ *         description: Authentication or password verification failed.
+ *       409:
+ *         description: Account cannot be closed while funds or pending activity remain.
+ */
+router.delete(
+  '/',
+  authenticate,
+  validateRequest(closeAccountSchema),
+  userController.closeAccount.bind(userController),
 );
 
 export default router;

@@ -7,6 +7,7 @@ import type { IPaystackWebhookRepository } from '../interfaces/paystackWebhook.i
 import type { ISplitExecutionService } from '../interfaces/splitExecution.interface.js';
 import type { ISalaryAccountService } from '../interfaces/salaryAccount.interface.js';
 import type { IBeneficiaryTransferService } from '../interfaces/beneficiaryTransfer.interface.js';
+import type { INotificationService } from '../interfaces/notification.interface.js';
 
 import PaystackWebhookIntegration from '../integrations/paystack/paystackWebhook.integration.js';
 import PaystackPaymentsIntegration from '../integrations/paystack/paystackPayments.integration.js';
@@ -48,6 +49,7 @@ class SalaryPaymentService {
     private readonly splitExecutionService: ISplitExecutionService,
     private readonly beneficiaryTransferService: IBeneficiaryTransferService,
     private readonly logger: Logger,
+    private readonly notificationService?: INotificationService,
   ) {}
 
   private getCustomerCode(data: Record<string, unknown>): string | null {
@@ -230,6 +232,12 @@ class SalaryPaymentService {
           verified.reference,
           BigInt(verified.amount),
         );
+
+        await this.notificationService?.notifySalaryReceived({
+          userId: account.userId,
+          amount: BigInt(verified.amount),
+          reference: verified.reference,
+        });
       } else if (
         data &&
         (event === 'transfer.success' ||

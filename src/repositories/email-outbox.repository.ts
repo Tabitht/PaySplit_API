@@ -3,6 +3,7 @@ import type { PrismaClient } from '../generated/prisma/client.js';
 import type {
   IClaimedOutboxEmail,
   IClaimOutboxEmails,
+  ICreateOutboxEmail,
   IEmailOutboxRepository,
   IMarkOutboxEmailSent,
   IScheduleOutboxEmailRetry,
@@ -10,6 +11,35 @@ import type {
 
 class EmailOutboxRepository implements IEmailOutboxRepository {
   constructor(private readonly prisma: PrismaClient) {}
+
+  async createEmail(data: ICreateOutboxEmail): Promise<boolean> {
+    try {
+      await this.prisma.outboxEmail.create({
+        data: {
+          deduplicationKey: data.deduplicationKey,
+          recipient: data.recipient,
+          type: data.type,
+          encryptedPayload: data.encryptedPayload,
+          ...(data.maxAttempts !== undefined
+            ? { maxAttempts: data.maxAttempts }
+            : {}),
+        },
+      });
+
+      return true;
+    } catch (error: unknown) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 'P2002'
+      ) {
+        return false;
+      }
+
+      throw error;
+    }
+  }
 
   /**
    * Claims available emails for processing.

@@ -7,6 +7,7 @@ import type { IClaimedOutboxEmail } from '../interfaces/email-outbox.interface.j
 import ResendClient from '../integrations/resend/resend.client.js';
 
 import {
+  createNotificationEmail,
   createPasswordResetEmail,
   createVerificationEmail,
 } from '../integrations/resend/templates/index.js';
@@ -17,6 +18,10 @@ interface IEmailPayload {
   firstName: string;
   verificationUrl?: string;
   resetUrl?: string;
+  subject?: string;
+  headline?: string;
+  message?: string;
+  actionUrl?: string;
 }
 
 interface IEmailProcessingSummary {
@@ -161,6 +166,30 @@ class EmailOutboxService {
         break;
       }
 
+      case 'KYC_STATUS_UPDATE':
+      case 'SALARY_ACCOUNT_ASSIGNED':
+      case 'SALARY_RECEIVED':
+      case 'TRANSFER_RECEIPT':
+      case 'TRANSFER_FAILED':
+      case 'MONTHLY_SUMMARY': {
+        if (!payload.subject || !payload.headline || !payload.message) {
+          throw new Error(
+            'Notification email payload is missing its subject, headline or message.',
+          );
+        }
+
+        message = createNotificationEmail({
+          to: email.recipient,
+          firstName: payload.firstName,
+          subject: payload.subject,
+          headline: payload.headline,
+          message: payload.message,
+          actionUrl: payload.actionUrl,
+        });
+
+        break;
+      }
+
       default: {
         throw new Error(`Unsupported email type: ${email.type}`);
       }
@@ -199,6 +228,17 @@ class EmailOutboxService {
 
     if (typeof record['resetUrl'] === 'string') {
       payload.resetUrl = record['resetUrl'];
+    }
+
+    for (const key of [
+      'subject',
+      'headline',
+      'message',
+      'actionUrl',
+    ] as const) {
+      if (typeof record[key] === 'string') {
+        payload[key] = record[key];
+      }
     }
 
     return payload;

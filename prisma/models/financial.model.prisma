@@ -1,0 +1,89 @@
+enum FinancialTransactionType {
+  SALARY_RECEIVED
+  WALLET_ALLOCATION
+  BENEFICIARY_TRANSFER
+  WALLET_TO_SALARY
+  FEE
+  REFUND
+  REVERSAL
+}
+
+enum FinancialTransactionStatus {
+  PENDING
+  SUCCESSFUL
+  FAILED
+  REVERSED
+  RETRYING
+}
+
+enum FinancialAccountType {
+  PROVIDER
+  SALARY_ACCOUNT
+  WALLET
+  BENEFICIARY
+  PLATFORM
+}
+
+enum FinancialLedgerSide {
+  DEBIT
+  CREDIT
+}
+
+model FinancialTransaction {
+  id String @id @default(cuid())
+
+  userId      String
+  reference   String                     @unique
+  type        FinancialTransactionType
+  status      FinancialTransactionStatus
+  amount      BigInt
+  feeAmount   BigInt                     @default(0)
+  description String?
+
+  sourceAccountType      FinancialAccountType
+  sourceAccountId        String?
+  destinationAccountType FinancialAccountType
+  destinationAccountId   String?
+
+  providerReference            String?
+  relatedSalaryPaymentId       String?
+  relatedWalletTransactionId   String?
+  relatedBeneficiaryTransferId String?
+  relatedSplitExecutionId      String?
+  relatedSplitAllocationId     String?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  completedAt DateTime?
+
+  user          User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  ledgerEntries FinancialLedgerEntry[]
+
+  @@index([userId, createdAt])
+  @@index([userId, status, createdAt])
+  @@index([type, status, createdAt])
+  @@index([relatedSalaryPaymentId])
+  @@index([relatedWalletTransactionId])
+  @@index([relatedBeneficiaryTransferId])
+  @@index([relatedSplitExecutionId])
+  @@index([relatedSplitAllocationId])
+}
+
+model FinancialLedgerEntry {
+  id String @id @default(cuid())
+
+  transactionId String
+  accountType   FinancialAccountType
+  accountId     String?
+  side          FinancialLedgerSide
+  amount        BigInt
+  balanceBefore BigInt
+  balanceAfter  BigInt
+
+  createdAt DateTime @default(now())
+
+  transaction FinancialTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId])
+  @@index([accountType, accountId, createdAt])
+}

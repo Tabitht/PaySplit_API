@@ -10,6 +10,7 @@ import PaystackWebhookController from '../controllers/paystackWebhook.controller
 import { salaryAccountService } from './salaryAccount.dependencies.js';
 import { splitExecutionService } from './splitExecution.dependencies.js';
 import { beneficiaryTransferService } from './beneficiaryTransfer.dependencies.js';
+import { notificationService } from './notification.dependencies.js';
 
 export const paystackWebhookRepository = new PaystackWebhookRepository(prisma);
 export const paystackWebhookIntegration = new PaystackWebhookIntegration();
@@ -23,6 +24,7 @@ export const salaryPaymentService = new SalaryPaymentService(
   splitExecutionService,
   beneficiaryTransferService,
   logger,
+  notificationService,
 );
 
 export const paystackWebhookController = new PaystackWebhookController(

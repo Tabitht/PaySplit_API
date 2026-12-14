@@ -6,10 +6,15 @@ import type {
   IUserProfileRecord,
 } from '../interfaces/user.interface.js';
 
-import type { UpdateUserProfileDto, UserProfileDto } from '../dtos/user.dto.js';
+import type {
+  CloseAccountDto,
+  UpdateUserProfileDto,
+  UserProfileDto,
+} from '../dtos/user.dto.js';
 
 import { AppError } from '../utils/appError.util.js';
 import getOnboardingStatus from '../utils/onboarding.util.js';
+import { verifyPassword } from '../utils/password.util.js';
 
 class UserService implements IUserProfileService {
   constructor(
@@ -103,6 +108,26 @@ class UserService implements IUserProfileService {
 
       throw error;
     }
+  }
+
+  async closeAccount(userId: string, data: CloseAccountDto): Promise<void> {
+    const passwordHash =
+      await this.userRepository.findPasswordHashByUserId(userId);
+
+    if (!passwordHash || !(await verifyPassword(data.password, passwordHash))) {
+      throw new AppError('Current password is incorrect.', 401);
+    }
+
+    const closed = await this.userRepository.closeAccount(userId, new Date());
+
+    if (!closed) {
+      throw new AppError('User account was not found.', 404);
+    }
+
+    this.logger.info(
+      { userId, event: 'user.account.closed' },
+      'User account closed successfully.',
+    );
   }
 }
 

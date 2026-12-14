@@ -124,9 +124,7 @@ describe('JWT utility', () => {
         throw new Error('Expected JWT signature.');
       }
 
-      const modifiedSignature = `${signature.slice(0, -1)}${
-        signature.endsWith('A') ? 'B' : 'A'
-      }`;
+      const modifiedSignature = `${signature.startsWith('A') ? 'B' : 'A'}${signature.slice(1)}`;
 
       const modifiedToken = [parts[0], parts[1], modifiedSignature].join('.');
 

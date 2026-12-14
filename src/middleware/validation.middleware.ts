@@ -22,4 +22,27 @@ const validateBody = (schema: ZodType): RequestHandler => {
   };
 };
 
+export const validateQuery = (schema: ZodType): RequestHandler => {
+  return (req, _res, next): void => {
+    const result = schema.safeParse(req.query);
+
+    if (!result.success) {
+      const errors = result.error.issues.map((issue) => ({
+        field: issue.path.length > 0 ? issue.path.join('.') : 'query',
+        message: issue.message,
+      }));
+
+      next(new AppError('Query validation failed.', 400, true, errors));
+      return;
+    }
+
+    Object.defineProperty(req, 'query', {
+      value: result.data,
+      writable: true,
+      configurable: true,
+    });
+    next();
+  };
+};
+
 export default validateBody;

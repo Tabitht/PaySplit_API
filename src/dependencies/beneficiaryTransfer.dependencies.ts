@@ -5,6 +5,7 @@ import BeneficiaryTransferRepository from '../repositories/beneficiaryTransfer.r
 import BeneficiaryTransferService from '../services/beneficiaryTransfer.service.js';
 import BeneficiaryTransferWorker from '../jobs/workers/beneficiary-transfer.worker.js';
 import BeneficiaryTransferController from '../controllers/beneficiaryTransfer.controller.js';
+import { notificationService } from './notification.dependencies.js';
 
 export const beneficiaryTransferRepository = new BeneficiaryTransferRepository(
   prisma,
@@ -16,6 +17,7 @@ export const beneficiaryTransferService = new BeneficiaryTransferService(
   beneficiaryTransferRepository,
   paystackTransferIntegration,
   logger,
+  notificationService,
 );
 
 export const beneficiaryTransferWorker = new BeneficiaryTransferWorker(

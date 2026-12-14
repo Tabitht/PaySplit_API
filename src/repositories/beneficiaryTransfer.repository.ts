@@ -9,6 +9,7 @@ import type {
   IBeneficiaryTransferRecord,
   IBeneficiaryTransferRepository,
 } from '../interfaces/beneficiaryTransfer.interface.js';
+import { createFinancialTransactionWithLedger } from '../utils/financialLedger.util.js';
 
 class BeneficiaryTransferRepository implements IBeneficiaryTransferRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -106,6 +107,13 @@ class BeneficiaryTransferRepository implements IBeneficiaryTransferRepository {
         transferCode: true,
         attempts: true,
         submittedAt: true,
+        allocation: {
+          select: {
+            execution: {
+              select: { userId: true },
+            },
+          },
+        },
         beneficiary: {
           select: {
             name: true,
@@ -117,7 +125,17 @@ class BeneficiaryTransferRepository implements IBeneficiaryTransferRepository {
         },
       },
     });
-    return claimed ? { ...claimed, status: candidate.status } : null;
+    if (!claimed) {
+      return null;
+    }
+
+    const { allocation, ...record } = claimed;
+
+    return {
+      ...record,
+      userId: allocation.execution.userId,
+      status: candidate.status,
+    };
   }
 
   async claimTransferForOtp(
@@ -142,6 +160,13 @@ class BeneficiaryTransferRepository implements IBeneficiaryTransferRepository {
         transferCode: true,
         attempts: true,
         submittedAt: true,
+        allocation: {
+          select: {
+            execution: {
+              select: { userId: true },
+            },
+          },
+        },
         beneficiary: {
           select: {
             name: true,
@@ -169,9 +194,64 @@ class BeneficiaryTransferRepository implements IBeneficiaryTransferRepository {
       },
     });
 
-    return claimed.count === 1
-      ? { ...candidate, status: BeneficiaryTransferStatus.PENDING }
-      : null;
+    if (claimed.count !== 1) {
+      return null;
+    }
+
+    const { allocation, ...record } = candidate;
+
+    return {
+      ...record,
+      userId: allocation.execution.userId,
+      status: BeneficiaryTransferStatus.PENDING,
+    };
+  }
+
+  async findTransferByReference(
+    reference: string,
+  ): Promise<IBeneficiaryTransferRecord | null> {
+    const transfer = await this.prisma.beneficiaryTransfer.findUnique({
+      where: { reference },
+      select: {
+        id: true,
+        allocationId: true,
+        beneficiaryId: true,
+        reference: true,
+        status: true,
+        amount: true,
+        recipientCode: true,
+        transferCode: true,
+        attempts: true,
+        submittedAt: true,
+        allocation: {
+          select: {
+            execution: {
+              select: { userId: true },
+            },
+          },
+        },
+        beneficiary: {
+          select: {
+            name: true,
+            accountName: true,
+            accountNumberEncrypted: true,
+            bankCode: true,
+            narration: true,
+          },
+        },
+      },
+    });
+
+    if (!transfer) {
+      return null;
+    }
+
+    const { allocation, ...record } = transfer;
+
+    return {
+      ...record,
+      userId: allocation.execution.userId,
+    };
   }
 
   async restoreOtpPending(transferId: string): Promise<void> {
@@ -387,6 +467,44 @@ class BeneficiaryTransferRepository implements IBeneficiaryTransferRepository {
         });
 
         let remainingAmount = execution.remainingAmount;
+        const financialTransaction = await tx.financialTransaction.findFirst({
+          where: { relatedBeneficiaryTransferId: transfer.id },
+        });
+
+        if (financialTransaction) {
+          await tx.financialTransaction.update({
+            where: { id: financialTransaction.id },
+            data: {
+              status: input.successful ? 'SUCCESSFUL' : 'FAILED',
+              completedAt: new Date(),
+            },
+          });
+        } else {
+          await createFinancialTransactionWithLedger(tx, {
+            userId: execution.userId,
+            reference: transfer.reference,
+            type: 'BENEFICIARY_TRANSFER',
+            status: input.successful ? 'SUCCESSFUL' : 'FAILED',
+            amount: transfer.amount,
+            description: input.successful
+              ? 'Beneficiary transfer completed'
+              : 'Beneficiary transfer failed',
+            sourceAccountType: 'SALARY_ACCOUNT',
+            sourceAccountId: salaryAccount?.id,
+            destinationAccountType: 'BENEFICIARY',
+            destinationAccountId: transfer.beneficiaryId,
+            providerReference: transfer.reference,
+            relatedBeneficiaryTransferId: transfer.id,
+            relatedSplitExecutionId: execution.id,
+            relatedSplitAllocationId: transfer.allocation.id,
+            completedAt: new Date(),
+            sourceBalanceBefore: salaryAccount?.availableBalance ?? BigInt(0),
+            sourceBalanceAfter: salaryAccount?.availableBalance ?? BigInt(0),
+            destinationBalanceBefore: BigInt(0),
+            destinationBalanceAfter: transfer.amount,
+          });
+        }
+
         if (!input.successful) {
           if (!salaryAccount) {
             throw new Error(
@@ -410,6 +528,28 @@ class BeneficiaryTransferRepository implements IBeneficiaryTransferRepository {
               description:
                 'Failed beneficiary transfer returned to salary funds',
             },
+          });
+
+          await createFinancialTransactionWithLedger(tx, {
+            userId: execution.userId,
+            reference: `refund:${transfer.reference}`,
+            type: 'REFUND',
+            status: 'SUCCESSFUL',
+            amount: transfer.amount,
+            description: 'Failed beneficiary transfer returned to salary funds',
+            sourceAccountType: 'BENEFICIARY',
+            sourceAccountId: transfer.beneficiaryId,
+            destinationAccountType: 'SALARY_ACCOUNT',
+            destinationAccountId: salaryAccount.id,
+            providerReference: transfer.reference,
+            relatedBeneficiaryTransferId: transfer.id,
+            relatedSplitExecutionId: execution.id,
+            relatedSplitAllocationId: transfer.allocation.id,
+            completedAt: new Date(),
+            sourceBalanceBefore: transfer.amount,
+            sourceBalanceAfter: BigInt(0),
+            destinationBalanceBefore: salaryAccount.availableBalance,
+            destinationBalanceAfter: balanceAfterRefund,
           });
           remainingAmount += transfer.amount;
         } else if (salaryAccount) {

@@ -52,6 +52,28 @@ class UserController {
       next(error);
     }
   }
+
+  async closeAccount(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const userId = req.auth?.id;
+
+      if (!userId) {
+        throw new AppError('Authentication is required.', 401);
+      }
+
+      await this.userService.closeAccount(userId, req.body);
+
+      res.status(200).json({
+        message: 'Account closed successfully.',
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export default UserController;

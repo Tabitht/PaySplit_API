@@ -2,7 +2,9 @@ import type { NextFunction, Request, Response } from 'express';
 import { jest } from '@jest/globals';
 import { z } from 'zod';
 
-import validateBody from '../../../src/middleware/validation.middleware.js';
+import validateBody, {
+  validateQuery,
+} from '../../../src/middleware/validation.middleware.js';
 
 const response = {} as Response;
 
@@ -14,6 +16,11 @@ const schema = z.object({
 const createRequest = (body: unknown): Request =>
   ({
     body,
+  }) as Request;
+
+const createQueryRequest = (query: unknown): Request =>
+  ({
+    query,
   }) as Request;
 
 describe('Request validation middleware', () => {
@@ -118,5 +125,19 @@ describe('Request validation middleware', () => {
       name: 'Tabitha',
       email: 'tabitha@example.com',
     });
+  });
+
+  it('should replace and parse the request query', () => {
+    const querySchema = z.object({
+      page: z.coerce.number().int().positive().default(1),
+      limit: z.coerce.number().int().positive().default(20),
+    });
+    const req = createQueryRequest({ page: '2', limit: '10' });
+    const next = jest.fn<NextFunction>();
+
+    validateQuery(querySchema)(req, response, next);
+
+    expect(next).toHaveBeenCalledWith();
+    expect(req.query).toEqual({ page: 2, limit: 10 });
   });
 });

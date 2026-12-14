@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101c2d" />
+    <meta
+      name="description"
+      content="Welcome to PaySplit API. Manage salary allocations, wallets, beneficiaries and automated transfers."
+    />
+    <title>PaySplit API | Smart Salary Management</title>
+
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family:
+          Inter,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        background: #f4f7fb;
+        color: #172438;
+        line-height: 1.6;
+      }
+
+      .hero {
+        background: linear-gradient(135deg, #101c2d, #1b3548);
+        color: white;
+        padding: 32px 20px 90px;
+      }
+
+      .container {
+        width: min(1050px, 100%);
+        margin: 0 auto;
+      }
+
+      nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 90px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 23px;
+        font-weight: 700;
+      }
+
+      .brand-icon {
+        background: #20b486;
+        padding: 9px 12px;
+        border-radius: 10px;
+      }
+
+      .status {
+        color: #75e3ba;
+        background: #173e39;
+        padding: 6px 13px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .hero-content {
+        max-width: 700px;
+        padding-bottom: 25px;
+      }
+
+      .eyebrow {
+        color: #75e3ba;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        margin-bottom: 18px;
+      }
+
+      h1 {
+        font-size: clamp(38px, 6vw, 62px);
+        line-height: 1.12;
+        margin-bottom: 22px;
+      }
+
+      .hero-content p {
+        color: #c3d0df;
+        font-size: 17px;
+        max-width: 580px;
+        margin-bottom: 32px;
+      }
+
+      .button {
+        display: inline-block;
+        background: #20b486;
+        color: white;
+        text-decoration: none;
+        font-weight: 700;
+        padding: 14px 24px;
+        border-radius: 9px;
+        transition:
+          background 0.2s,
+          transform 0.2s;
+      }
+
+      .button:hover {
+        background: #179b72;
+        transform: translateY(-2px);
+      }
+
+      main {
+        padding: 65px 20px;
+      }
+
+      .section-heading {
+        text-align: center;
+        margin-bottom: 35px;
+      }
+
+      .section-heading h2 {
+        font-size: 29px;
+        margin-bottom: 8px;
+      }
+
+      .section-heading p {
+        color: #66758a;
+      }
+
+      .features {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+      }
+
+      .feature {
+        background: white;
+        border: 1px solid #e5eaf0;
+        border-radius: 14px;
+        padding: 27px;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+      }
+
+      .feature:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px rgba(20, 40, 60, 0.07);
+      }
+
+      .feature-icon {
+        font-size: 27px;
+        margin-bottom: 13px;
+      }
+
+      .feature h3 {
+        margin-bottom: 8px;
+        font-size: 18px;
+      }
+
+      .feature p {
+        color: #66758a;
+        font-size: 14px;
+      }
+
+      footer {
+        text-align: center;
+        padding: 25px 20px;
+        border-top: 1px solid #e5eaf0;
+        color: #78869a;
+        font-size: 13px;
+      }
+
+      @media (max-width: 600px) {
+        nav {
+          margin-bottom: 65px;
+        }
+
+        .features {
+          grid-template-columns: 1fr;
+        }
+
+        .hero {
+          padding-bottom: 65px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <header class="hero">
+      <div class="container">
+        <nav>
+          <div class="brand">
+            <span class="brand-icon">◈</span>
+            <span>PaySplit</span>
+          </div>
+
+          <span class="status">● API ONLINE</span>
+        </nav>
+
+        <div class="hero-content">
+          <div class="eyebrow">SMART SALARY MANAGEMENT</div>
+
+          <h1>Your salary. Your rules. Your financial control.</h1>
+
+          <p>
+            Welcome to the PaySplit API! Manage your salary allocations,
+            organize your wallets, manage beneficiaries and automate how your
+            money moves.
+          </p>
+
+          <a href="/api-docs/" class="button"> Explore API Documentation → </a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="container">
+        <div class="section-heading">
+          <h2>What you can do with PaySplit</h2>
+          <p>Powerful tools for smarter salary management.</p>
+        </div>
+
+        <div class="features">
+          <article class="feature">
+            <div class="feature-icon">💳</div>
+            <h3>Wallet Management</h3>
+            <p>Manage your salary funds and keep track of your allocations.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-icon">⚖️</div>
+            <h3>Smart Split Rules</h3>
+            <p>Define fixed-amount or percentage-based salary allocations.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-icon">👥</div>
+            <h3>Beneficiary Management</h3>
+            <p>Manage the recipients of your automated salary transfers.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-icon">🔄</div>
+            <h3>Automated Transfers</h3>
+            <p>
+              Automate the distribution of salary funds according to your rules.
+            </p>
+          </article>
+        </div>
+      </div>
+    </main>
+
+    <footer>© 2026 PaySplit API. Thank you for visiting!</footer>
+  </body>
+</html>

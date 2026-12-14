@@ -106,6 +106,7 @@ router.post(
  *       - csrfCookie: []
  *         csrfHeader: []
  *     requestBody:
+ *       description: Use this Login example to continue testing. The account have its email verified already, emails can only be sent to email registered on resend for now
  *       required: true
  *       content:
  *         application/json:

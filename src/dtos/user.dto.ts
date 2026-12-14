@@ -5,6 +5,11 @@ export type UpdateUserProfileDto = {
   phoneNumber: string;
 };
 
+export interface CloseAccountDto {
+  password: string;
+  confirmation: 'CLOSE_ACCOUNT';
+}
+
 export interface UserProfileDto extends Omit<
   IUserProfileRecord,
   'kycStatus' | 'kycLivenessStatus'

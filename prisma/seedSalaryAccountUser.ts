@@ -6,12 +6,10 @@ import { UserRole, UserStatus } from '../src/generated/prisma/client.js';
 import { prisma } from '../src/config/database.js';
 
 const TEST_USER = {
-  firstName: 'Joy',
-  lastName: 'Okoro',
-  email: 'testmail@gmail.com',
+  firstName: 'Jane',
+  lastName: 'Doe',
+  email: 'janedoe@gmail.com',
   password: 'Password@123',
-  countryCode: 'NG',
-  phoneNumber: '+2348000045603',
 } as const;
 
 const seedEmailVerifiedUser = async (): Promise<void> => {
@@ -34,8 +32,6 @@ const seedEmailVerifiedUser = async (): Promise<void> => {
       passwordHash,
       role: UserRole.USER,
       status: UserStatus.ACTIVE,
-      countryCode: TEST_USER.countryCode,
-      phoneNumber: TEST_USER.phoneNumber,
       emailVerifiedAt: now,
     },
     select: {

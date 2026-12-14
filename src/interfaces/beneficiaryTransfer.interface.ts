@@ -2,6 +2,7 @@ import type { BeneficiaryTransferStatus } from '../generated/prisma/client.js';
 
 export interface IBeneficiaryTransferRecord {
   id: string;
+  userId: string;
   allocationId: string;
   beneficiaryId: string;
   reference: string;
@@ -31,6 +32,9 @@ export interface IBeneficiaryTransferRepository {
   claimTransferForOtp(
     reference: string,
     userId: string,
+  ): Promise<IBeneficiaryTransferRecord | null>;
+  findTransferByReference(
+    reference: string,
   ): Promise<IBeneficiaryTransferRecord | null>;
   restoreOtpPending(transferId: string): Promise<void>;
   setRecipientCode(transferId: string, recipientCode: string): Promise<void>;

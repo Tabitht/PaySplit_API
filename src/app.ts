@@ -2,11 +2,10 @@ import express from 'express';
 import { createRequire } from 'node:module';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import pinoHttp from 'pino-http';
 import swaggerUi from 'swagger-ui-express';
 
 import { env } from './config/env.js';
-import { logger } from './config/logger.js';
+import httpLogger from './middleware/httpLogger.middleware.js';
 import { swaggerSpec } from './config/swagger.js';
 
 import healthRouter from './routes/health.route.js';
@@ -28,6 +27,9 @@ import salaryAccountRouter from './routes/salaryAccount.route.js';
 import paystackRoutes from './routes/paystack.route.js';
 import monnifyRoutes from './routes/monnify.route.js';
 import beneficiaryTransferRoutes from './routes/beneficiaryTransfer.route.js';
+import transactionRoutes from './routes/transaction.route.js';
+import dashboardRoutes from './routes/dashboard.route.js';
+import notificationPreferenceRoutes from './routes/notificationPreference.route.js';
 
 const require = createRequire(import.meta.url);
 const helmet = require('helmet') as typeof import('helmet').default;
@@ -47,13 +49,7 @@ app.use(
 );
 
 // HTTP request logging
-app.use(
-  (
-    pinoHttp as unknown as (options: {
-      logger: typeof logger;
-    }) => express.RequestHandler
-  )({ logger }),
-);
+app.use(httpLogger);
 
 // Security headers
 app.use(helmet());
@@ -76,6 +72,9 @@ app.use(cookieParser());
 // API documentation
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
+// API Landing page
+app.use(express.static('public'));
+
 // Health endpoints
 app.use('/health', healthRouter);
 
@@ -94,6 +93,12 @@ app.use(env.API_PREFIX, salaryAccountRouter);
 app.use(`${env.API_PREFIX}/paystack`, paystackRoutes);
 app.use(`${env.API_PREFIX}/monnify`, monnifyRoutes);
 app.use(`${env.API_PREFIX}/beneficiary-transfers`, beneficiaryTransferRoutes);
+app.use(`${env.API_PREFIX}/transactions`, transactionRoutes);
+app.use(`${env.API_PREFIX}/dashboard`, dashboardRoutes);
+app.use(
+  `${env.API_PREFIX}/notification-preferences`,
+  notificationPreferenceRoutes,
+);
 
 // Handle unknown routes
 app.use(notFoundHandler);

@@ -158,9 +158,7 @@ describe('Encryption utility', () => {
         throw new Error('Expected an authentication tag.');
       }
 
-      const modifiedAuthTag = `${authTag.slice(0, -1)}${
-        authTag.endsWith('A') ? 'B' : 'A'
-      }`;
+      const modifiedAuthTag = `${authTag.startsWith('A') ? 'B' : 'A'}${authTag.slice(1)}`;
 
       const modifiedPayload = [
         parts[0],

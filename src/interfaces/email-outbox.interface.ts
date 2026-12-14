@@ -1,4 +1,20 @@
-export type OutboxEmailType = 'VERIFY_EMAIL' | 'RESET_PASSWORD';
+export type OutboxEmailType =
+  | 'VERIFY_EMAIL'
+  | 'RESET_PASSWORD'
+  | 'KYC_STATUS_UPDATE'
+  | 'SALARY_ACCOUNT_ASSIGNED'
+  | 'SALARY_RECEIVED'
+  | 'TRANSFER_RECEIPT'
+  | 'TRANSFER_FAILED'
+  | 'MONTHLY_SUMMARY';
+
+export interface ICreateOutboxEmail {
+  deduplicationKey: string;
+  recipient: string;
+  type: OutboxEmailType;
+  encryptedPayload: string;
+  maxAttempts?: number;
+}
 
 export interface IClaimOutboxEmails {
   limit: number;
@@ -33,6 +49,7 @@ export interface IScheduleOutboxEmailRetry {
 }
 
 export interface IEmailOutboxRepository {
+  createEmail(data: ICreateOutboxEmail): Promise<boolean>;
   claimAvailableEmails(
     data: IClaimOutboxEmails,
   ): Promise<IClaimedOutboxEmail[]>;

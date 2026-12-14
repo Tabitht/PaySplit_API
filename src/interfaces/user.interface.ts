@@ -25,7 +25,9 @@ export interface IUpdateUserProfile {
 
 export interface IUserProfileRepository {
   findProfileByUserId(userId: string): Promise<IUserProfileRecord | null>;
+  findPasswordHashByUserId(userId: string): Promise<string | null>;
   updateProfile(data: IUpdateUserProfile): Promise<IUserProfileRecord>;
+  closeAccount(userId: string, closedAt: Date): Promise<boolean>;
 }
 
 export interface IOnboardingStatus {
@@ -45,4 +47,8 @@ export interface IUserProfileService {
     userId: string,
     data: import('../dtos/user.dto.js').UpdateUserProfileDto,
   ): Promise<import('../dtos/user.dto.js').UserProfileDto>;
+  closeAccount(
+    userId: string,
+    data: import('../dtos/user.dto.js').CloseAccountDto,
+  ): Promise<void>;
 }

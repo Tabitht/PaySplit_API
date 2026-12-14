@@ -1,0 +1,13 @@
+model NotificationPreference {
+  id     String @id @default(cuid())
+  userId String @unique
+
+  optionalEmailEnabled Boolean @default(true)
+  optionalPushEnabled  Boolean @default(false)
+  optionalSmsEnabled   Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

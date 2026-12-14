@@ -12,6 +12,7 @@ import type {
 import { AppError } from '../utils/appError.util.js';
 import { calculateRequestedSplitAmount } from '../utils/splitAllocation.util.js';
 import { makeTransferReference } from '../utils/transferReference.util.js';
+import { createFinancialTransactionWithLedger } from '../utils/financialLedger.util.js';
 
 class SplitExecutionRepository implements ISplitExecutionRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -242,6 +243,10 @@ class SplitExecutionRepository implements ISplitExecutionRepository {
           let hasPending = false;
 
           for (const rule of rules) {
+            const sourceBalanceBefore = remaining;
+            let walletTransactionId: string | null = null;
+            let walletBalanceBefore = BigInt(0);
+            let walletBalanceAfter = BigInt(0);
             const requested = calculateRequestedSplitAmount(available, rule);
             let status:
               | 'SUCCESSFUL'
@@ -293,7 +298,7 @@ class SplitExecutionRepository implements ISplitExecutionRepository {
                   where: { id: wallet.id },
                   data: { balance: wallet.balance + actual },
                 });
-                await tx.walletTransaction.create({
+                const walletTransaction = await tx.walletTransaction.create({
                   data: {
                     walletId: wallet.id,
                     type: 'SALARY_ALLOCATION',
@@ -305,6 +310,9 @@ class SplitExecutionRepository implements ISplitExecutionRepository {
                     description: 'Manual split from salary account',
                   },
                 });
+                walletTransactionId = walletTransaction.id;
+                walletBalanceBefore = wallet.balance;
+                walletBalanceAfter = wallet.balance + actual;
               } else {
                 status = 'SKIPPED_ELIGIBILITY';
                 reason = 'The wallet destination is not eligible.';
@@ -361,19 +369,67 @@ class SplitExecutionRepository implements ISplitExecutionRepository {
               },
             });
 
+            if (
+              status === 'SUCCESSFUL' &&
+              rule.destinationType === SplitRuleDestinationType.WALLET &&
+              walletTransactionId
+            ) {
+              await createFinancialTransactionWithLedger(tx, {
+                userId,
+                reference: `split-${execution.id}-${rule.id}`,
+                type: 'WALLET_ALLOCATION',
+                status: 'SUCCESSFUL',
+                amount: actual,
+                description: 'Manual split from salary account',
+                sourceAccountType: 'SALARY_ACCOUNT',
+                sourceAccountId: account.id,
+                destinationAccountType: 'WALLET',
+                destinationAccountId: rule.walletId ?? undefined,
+                relatedWalletTransactionId: walletTransactionId,
+                relatedSplitExecutionId: execution.id,
+                relatedSplitAllocationId: allocation.id,
+                completedAt: new Date(),
+                sourceBalanceBefore,
+                sourceBalanceAfter: remaining,
+                destinationBalanceBefore: walletBalanceBefore,
+                destinationBalanceAfter: walletBalanceAfter,
+              });
+            }
+
             if (status === 'PENDING') {
               if (!rule.beneficiary || !transferReference) {
                 throw new Error(
                   'Eligible beneficiary is required for a pending transfer.',
                 );
               }
-              await tx.beneficiaryTransfer.create({
+              const beneficiaryTransfer = await tx.beneficiaryTransfer.create({
                 data: {
                   allocationId: allocation.id,
                   beneficiaryId: rule.beneficiary.id,
                   reference: transferReference,
                   amount: requested,
                 },
+              });
+
+              await createFinancialTransactionWithLedger(tx, {
+                userId,
+                reference: transferReference,
+                type: 'BENEFICIARY_TRANSFER',
+                status: 'PENDING',
+                amount: requested,
+                description: 'Beneficiary transfer queued',
+                sourceAccountType: 'SALARY_ACCOUNT',
+                sourceAccountId: account.id,
+                destinationAccountType: 'BENEFICIARY',
+                destinationAccountId: rule.beneficiary.id,
+                providerReference: transferReference,
+                relatedBeneficiaryTransferId: beneficiaryTransfer.id,
+                relatedSplitExecutionId: execution.id,
+                relatedSplitAllocationId: allocation.id,
+                sourceBalanceBefore,
+                sourceBalanceAfter: remaining,
+                destinationBalanceBefore: BigInt(0),
+                destinationBalanceAfter: requested,
               });
             }
           }
@@ -606,6 +662,26 @@ class SplitExecutionRepository implements ISplitExecutionRepository {
             },
           });
 
+          await createFinancialTransactionWithLedger(tx, {
+            userId,
+            reference: `salary:${providerReference}`,
+            type: 'SALARY_RECEIVED',
+            status: 'SUCCESSFUL',
+            amount,
+            description: 'Confirmed salary payment received',
+            sourceAccountType: 'PROVIDER',
+            destinationAccountType: 'SALARY_ACCOUNT',
+            destinationAccountId: account.id,
+            providerReference,
+            relatedSalaryPaymentId: payment.id,
+            relatedSplitExecutionId: execution.id,
+            completedAt: new Date(),
+            sourceBalanceBefore: amount,
+            sourceBalanceAfter: BigInt(0),
+            destinationBalanceBefore: account.availableBalance,
+            destinationBalanceAfter: balanceAfterCredit,
+          });
+
           let remaining = amount;
           let allocated = BigInt(0);
           let pendingAmount = BigInt(0);
@@ -616,6 +692,10 @@ class SplitExecutionRepository implements ISplitExecutionRepository {
           let hasPending = false;
 
           for (const rule of rules) {
+            const sourceBalanceBefore = remaining;
+            let walletTransactionId: string | null = null;
+            let walletBalanceBefore = BigInt(0);
+            let walletBalanceAfter = BigInt(0);
             const requested = calculateRequestedSplitAmount(amount, rule);
             let status:
               | 'SUCCESSFUL'
@@ -666,7 +746,7 @@ class SplitExecutionRepository implements ISplitExecutionRepository {
                   where: { id: wallet.id },
                   data: { balance: wallet.balance + actual },
                 });
-                await tx.walletTransaction.create({
+                const walletTransaction = await tx.walletTransaction.create({
                   data: {
                     walletId: wallet.id,
                     type: 'SALARY_ALLOCATION',
@@ -679,6 +759,9 @@ class SplitExecutionRepository implements ISplitExecutionRepository {
                       'Automatic split from confirmed salary payment',
                   },
                 });
+                walletTransactionId = walletTransaction.id;
+                walletBalanceBefore = wallet.balance;
+                walletBalanceAfter = wallet.balance + actual;
               } else {
                 status = 'SKIPPED_ELIGIBILITY';
                 reason = 'The wallet destination is not eligible.';
@@ -735,19 +818,67 @@ class SplitExecutionRepository implements ISplitExecutionRepository {
               },
             });
 
+            if (
+              status === 'SUCCESSFUL' &&
+              rule.destinationType === SplitRuleDestinationType.WALLET &&
+              walletTransactionId
+            ) {
+              await createFinancialTransactionWithLedger(tx, {
+                userId,
+                reference: `split-${execution.id}-${rule.id}`,
+                type: 'WALLET_ALLOCATION',
+                status: 'SUCCESSFUL',
+                amount: actual,
+                description: 'Automatic split from confirmed salary payment',
+                sourceAccountType: 'SALARY_ACCOUNT',
+                sourceAccountId: account.id,
+                destinationAccountType: 'WALLET',
+                destinationAccountId: rule.walletId ?? undefined,
+                relatedWalletTransactionId: walletTransactionId,
+                relatedSplitExecutionId: execution.id,
+                relatedSplitAllocationId: allocation.id,
+                completedAt: new Date(),
+                sourceBalanceBefore,
+                sourceBalanceAfter: remaining,
+                destinationBalanceBefore: walletBalanceBefore,
+                destinationBalanceAfter: walletBalanceAfter,
+              });
+            }
+
             if (status === 'PENDING') {
               if (!rule.beneficiary || !transferReference) {
                 throw new Error(
                   'Eligible beneficiary is required for a pending transfer.',
                 );
               }
-              await tx.beneficiaryTransfer.create({
+              const beneficiaryTransfer = await tx.beneficiaryTransfer.create({
                 data: {
                   allocationId: allocation.id,
                   beneficiaryId: rule.beneficiary.id,
                   reference: transferReference,
                   amount: requested,
                 },
+              });
+
+              await createFinancialTransactionWithLedger(tx, {
+                userId,
+                reference: transferReference,
+                type: 'BENEFICIARY_TRANSFER',
+                status: 'PENDING',
+                amount: requested,
+                description: 'Beneficiary transfer queued',
+                sourceAccountType: 'SALARY_ACCOUNT',
+                sourceAccountId: account.id,
+                destinationAccountType: 'BENEFICIARY',
+                destinationAccountId: rule.beneficiary.id,
+                providerReference: transferReference,
+                relatedBeneficiaryTransferId: beneficiaryTransfer.id,
+                relatedSplitExecutionId: execution.id,
+                relatedSplitAllocationId: allocation.id,
+                sourceBalanceBefore,
+                sourceBalanceAfter: remaining,
+                destinationBalanceBefore: BigInt(0),
+                destinationBalanceAfter: requested,
               });
             }
           }

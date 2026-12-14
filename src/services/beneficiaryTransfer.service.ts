@@ -5,6 +5,7 @@ import type {
   IBeneficiaryTransferService,
   IBeneficiaryTransferRecord,
 } from '../interfaces/beneficiaryTransfer.interface.js';
+import type { INotificationService } from '../interfaces/notification.interface.js';
 import PaystackTransferIntegration, {
   PaystackTransferError,
   type PaystackTransferResult,
@@ -19,6 +20,7 @@ class BeneficiaryTransferService implements IBeneficiaryTransferService {
     private readonly repository: IBeneficiaryTransferRepository,
     private readonly paystack: PaystackTransferIntegration,
     private readonly logger: Logger,
+    private readonly notificationService?: INotificationService,
   ) {}
 
   private getRetryTime(attempts: number): Date {
@@ -48,6 +50,11 @@ class BeneficiaryTransferService implements IBeneficiaryTransferService {
           successful: true,
           transferCode: result.transferCode,
         });
+        await this.notificationService?.notifyTransferReceipt({
+          userId: transfer.userId,
+          amount: transfer.amount,
+          reference: transfer.reference,
+        });
         return;
       case 'failed':
       case 'reversed':
@@ -56,6 +63,11 @@ class BeneficiaryTransferService implements IBeneficiaryTransferService {
           successful: false,
           transferCode: result.transferCode,
           reason: 'Paystack reported that the transfer failed.',
+        });
+        await this.notificationService?.notifyTransferFailed({
+          userId: transfer.userId,
+          amount: transfer.amount,
+          reference: transfer.reference,
         });
         return;
       case 'otp':
@@ -281,6 +293,8 @@ class BeneficiaryTransferService implements IBeneficiaryTransferService {
     reference: string,
     event: 'transfer.success' | 'transfer.failed' | 'transfer.reversed',
   ): Promise<void> {
+    const transfer = await this.repository.findTransferByReference(reference);
+
     await this.repository.completeTransfer({
       reference,
       successful: event === 'transfer.success',
@@ -289,6 +303,22 @@ class BeneficiaryTransferService implements IBeneficiaryTransferService {
           ? null
           : 'Paystack reported that the transfer failed or was reversed.',
     });
+
+    if (transfer) {
+      if (event === 'transfer.success') {
+        await this.notificationService?.notifyTransferReceipt({
+          userId: transfer.userId,
+          amount: transfer.amount,
+          reference,
+        });
+      } else {
+        await this.notificationService?.notifyTransferFailed({
+          userId: transfer.userId,
+          amount: transfer.amount,
+          reference,
+        });
+      }
+    }
   }
 }
 

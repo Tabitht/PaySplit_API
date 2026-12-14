@@ -20,4 +20,11 @@ export const updateUserProfileSchema = z.object({
   phoneNumber: phoneNumberSchema,
 });
 
+export const closeAccountSchema = z
+  .object({
+    password: z.string().min(1, 'Password is required.'),
+    confirmation: z.literal('CLOSE_ACCOUNT'),
+  })
+  .strict();
+
 export type UpdateUserProfileInput = z.infer<typeof updateUserProfileSchema>;
