@@ -19,7 +19,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
-    "seed:salary-test-user": "tsx prisma/seedSalaryAccountUser.ts"
+    "seed": "tsx prisma/user.seed.ts"
   },
   "keywords": [],
   "author": "",

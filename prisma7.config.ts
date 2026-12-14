@@ -5,6 +5,7 @@ export default defineConfig({
   schema: 'prisma',
   migrations: {
     path: 'prisma/migrations',
+    seed: 'pnpm seed',
   },
   datasource: {
     url: env('DATABASE_URL'),
