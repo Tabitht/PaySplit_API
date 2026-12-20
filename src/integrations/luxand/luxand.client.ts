@@ -194,28 +194,37 @@ class LuxandClient implements ILuxandLivenessClient {
       );
     }
 
-    let responseBody: unknown;
+    let responseText: string;
 
     try {
-      responseBody = await response.json();
+      responseText = await response.text();
     } catch (error: unknown) {
       this.logger.error(
         {
           provider: 'luxand',
           operation: 'detect_liveness',
           statusCode: response.status,
-          errorType: error instanceof Error ? error.name : 'InvalidResponse',
-          responseContentType:
-            response.headers.get('content-type') ?? undefined,
+          errorType: error instanceof Error ? error.name : 'UnknownError',
+          errorMessage:
+            error instanceof Error ? error.message.slice(0, 300) : undefined,
+          responseContentType: response.headers.get('content-type'),
         },
-        'Luxand returned an invalid JSON response.',
+        'Failed to read Luxand response body.',
       );
 
       throw new LuxandIntegrationError(
-        'Luxand returned an invalid response.',
+        'Unable to read the Luxand response.',
         response.status,
-        response.status >= 500,
+        false,
       );
+    }
+
+    let responseBody: unknown;
+
+    try {
+      responseBody = JSON.parse(responseText);
+    } catch {
+      responseBody = undefined;
     }
 
     if (!response.ok) {
@@ -230,16 +239,34 @@ class LuxandClient implements ILuxandLivenessClient {
           operation: 'detect_liveness',
           statusCode: response.status,
           retryable,
+          responseContentType: response.headers.get('content-type'),
+          providerResponse: responseText.slice(0, 300),
         },
-        retryable
-          ? 'Luxand liveness request failed and may be retried.'
-          : 'Luxand rejected the liveness request.',
+        'Luxand rejected the liveness request.',
       );
 
       throw new LuxandIntegrationError(
         `Luxand liveness request failed with HTTP status ${response.status}.`,
         response.status,
         retryable,
+      );
+    }
+
+    if (responseBody === undefined) {
+      this.logger.error(
+        {
+          provider: 'luxand',
+          operation: 'detect_liveness',
+          statusCode: response.status,
+          responseContentType: response.headers.get('content-type'),
+        },
+        'Luxand returned an invalid JSON response.',
+      );
+
+      throw new LuxandIntegrationError(
+        'Luxand returned an invalid response.',
+        response.status,
+        false,
       );
     }
 
